@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: polymacro-terminal
+    runtime: docker
+    plan: free
+    region: oregon
+    autoDeploy: true
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: AUTO_REFRESH_MINUTES
+        value: "10"
+      - key: REFRESH_COOLDOWN_SECONDS
+        value: "180"
+      - key: X_BEARER_TOKEN
+        sync: false

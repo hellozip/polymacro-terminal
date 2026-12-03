@@ -1,0 +1,10 @@
+.runtime
+node_modules
+.next
+.git
+*.log
+__pycache__
+*.pyc
+data/history.jsonl
+.env
+.env.local
