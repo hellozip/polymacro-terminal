@@ -53,6 +53,7 @@ from config import (
     YAHOO_TICKERS,
 )
 from translator import batch_translate
+from wind_source import collect_wind_bundle
 
 SSL_CTX = ssl.create_default_context()
 
@@ -1085,8 +1086,12 @@ def compute_arbitrage_signals(
     trump_posts: list[dict[str, Any]],
     china_policies: list[dict[str, Any]],
     western_news: list[dict[str, Any]],
+    wind_bundle: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     qmap = {q["symbol"]: q for q in quotes}
+    wquotes = {q["code"]: q for q in (wind_bundle or {}).get("quotes", [])}
+    wmacro = {m["key"]: m for m in (wind_bundle or {}).get("macro_anchors", [])}
+    wderived = (wind_bundle or {}).get("derived", {})
     signals: list[dict[str, Any]] = []
 
     # =========================================================================
@@ -1495,39 +1500,156 @@ def compute_arbitrage_signals(
         spread = round(rhetoric_pressure - fx_pressure, 2)
         abs_sp = abs(spread)
 
+        cnh_note = ""
+        if "USDCNH.FX" in wquotes and "USDCNY.FX" in wquotes:
+            pips = wderived.get("cnh_cny_pips", 0.0)
+            cnh_note = f" | 离岸CNH={wquotes['USDCNH.FX']['price']:.4f} (CNH-CNY {pips:+.0f}bp点差)"
+        spread_note = ""
+        if "cn_us_10y_spread_bps" in wderived:
+            spread_note = f" | 中美10Y利差 {wderived['cn_us_10y_spread_bps']:+.0f}bp"
+
         signals.append(
             {
                 "id": "fxcom-trump-tariff-cny",
                 "category": "fx_commodities",
                 "category_cn": "外汇与大宗商品",
                 "model_tier": "MACRO_DIVERGENCE",
-                "sub_type": "特朗普/媒体关税冲击密度 vs 人民币&美元定价",
-                "title": "对华关税/贸易言论强度 vs USD/CNY & DXY 汇率反应",
+                "sub_type": "特朗普/媒体关税冲击密度 vs 在岸离岸人民币 & 中美利差",
+                "title": "对华关税/贸易言论强度 vs 人民币(CNH/CNY) & 中美利差定价",
                 "pm_label": f"特朗普({tariff_hits}条)+欧美财经({news_tariff_hits}条) 关税热度指数",
                 "pm_prob": rhetoric_pressure,
-                "benchmark_label": f"USD/CNY({cny['price']:.4f}) & DXY({dxy['price']:.2f}) 5D压力定价",
+                "benchmark_label": f"USD/CNY({cny['price']:.4f}) & DXY({dxy['price']:.2f}) 汇率压力定价",
                 "benchmark_prob": fx_pressure,
                 "spread_pp": spread,
                 "abs_spread_pp": abs_sp,
                 "net_edge_est_pp": round(max(abs_sp - 8.0, 0.0), 2),
                 "signal_level": "WATCH" if abs_sp >= 12.0 else "ALIGNED",
                 "direction": (
-                    "舆论/特朗普贸易表态升温，但人民币与美元汇率尚未充分计价（存在滞后补跌/波动放大风险）"
+                    "舆论/特朗普贸易表态升温，但人民币与美元汇率尚未充分计价（关注离岸 CNH 补贬或波动放大）"
                     if spread > 12
                     else (
-                        "外汇市场波动高于当前关税消息密度（宏观利率或美元流动性主导）"
+                        "外汇市场波动高于当前关税消息密度（中美利差或美元流动性主导）"
                         if spread < -12
                         else "汇率市场对贸易与关税言论定价相对均衡"
                     )
                 ),
                 "formula": (
-                    f"CNY=X {cny['price']:.4f} (5D {cny['change_5d_pct']:+.2f}%) | "
+                    f"CNY {cny['price']:.4f} (5D {cny['change_5d_pct']:+.2f}%) | "
                     f"DXY {dxy['price']:.2f} (5D {dxy['change_5d_pct']:+.2f}%)"
-                    + (f" | Copper ${hg['price']:.2f} (5D {hg['change_5d_pct']:+.2f}%)" if hg else "")
+                    + cnh_note
+                    + spread_note
+                    + (f" | Copper ${hg['price']:.2f}" if hg else "")
                 ),
-                "real_asset_ref": f"CNY=X {cny['price']:.4f} | DXY {dxy['price']:.2f}",
+                "real_asset_ref": (
+                    f"CNH {wquotes['USDCNH.FX']['price']:.4f} | 利差 {wderived['cn_us_10y_spread_bps']:+.0f}bp"
+                    if "USDCNH.FX" in wquotes and "cn_us_10y_spread_bps" in wderived
+                    else f"CNY=X {cny['price']:.4f} | DXY {dxy['price']:.2f}"
+                ),
                 "pm_url": "https://polymarket.com/markets?_q=tariff",
                 "benchmark_url": "https://finance.yahoo.com/quote/CNY%3DX/",
+            }
+        )
+
+    # 3C. ★ WIND INSTITUTIONAL: Onshore Gold (AU.SHF) vs COMEX Gold (GC=F) Arbitrage Spread
+    if "AU.SHF" in wquotes and "GC=F" in qmap:
+        au_rmb_g = wquotes["AU.SHF"]["price"]
+        gc_usd_oz = qmap["GC=F"]["price"]
+        fx_rate = (
+            wquotes["USDCNH.FX"]["price"]
+            if "USDCNH.FX" in wquotes
+            else (wquotes["USDCNY.FX"]["price"] if "USDCNY.FX" in wquotes else qmap.get("CNY=X", {}).get("price", 7.0))
+        )
+        comex_rmb_g = round(gc_usd_oz * fx_rate / 31.1034768, 2)
+        prem_rmb = round(au_rmb_g - comex_rmb_g, 2)
+        prem_pct = round((au_rmb_g / comex_rmb_g - 1.0) * 100.0, 2) if comex_rmb_g > 0 else 0.0
+        abs_prem = abs(prem_pct)
+        # Visual bar normalized around 50% parity
+        bar_dom = round(min(max(50.0 + prem_pct * 6.0, 8.0), 92.0), 2)
+
+        signals.append(
+            {
+                "id": "fxcom-wind-gold-arb",
+                "category": "fx_commodities",
+                "category_cn": "外汇与大宗商品",
+                "model_tier": "DIRECT_ARB",
+                "display_unit": "%",
+                "sub_type": "大宗商品内外盘直比 (沪金 AU.SHF vs COMEX 黄金)",
+                "title": f"黄金内外盘实时价差：沪金 ¥{au_rmb_g:.1f}/克 vs COMEX 折算 ¥{comex_rmb_g:.1f}/克",
+                "pm_label": f"上海沪金主连 (¥{au_rmb_g:.2f}/克, 日 {wquotes['AU.SHF']['change_1d_pct']:+.2f}%)",
+                "pm_prob": bar_dom,
+                "pm_value_text": f"¥{au_rmb_g:.2f}/克",
+                "benchmark_label": f"COMEX 黄金按离岸汇率({fx_rate:.4f})折算",
+                "benchmark_prob": 50.0,
+                "benchmark_value_text": f"¥{comex_rmb_g:.2f}/克",
+                "spread_pp": prem_pct,
+                "abs_spread_pp": abs_prem,
+                "net_edge_est_pp": round(max(abs_prem - 0.5, 0.0), 2),
+                "signal_level": "ACTIONABLE" if abs_prem >= 1.5 else ("WATCH" if abs_prem >= 0.8 else "ALIGNED"),
+                "direction": (
+                    f"国内沪金相对外盘溢价 +{prem_pct:.2f}% (+¥{prem_rmb:.1f}/克)：反映境内避险买盘偏强，关注内外正套/溢价回落"
+                    if prem_pct >= 0.8
+                    else (
+                        f"国内沪金相对外盘折价 {prem_pct:.2f}% (¥{prem_rmb:.1f}/克)：境内黄金显著便宜于国际金价，关注多沪金空外盘反套窗口"
+                        if prem_pct <= -0.8
+                        else f"沪金与 COMEX 折算价差 {prem_pct:+.2f}% (¥{prem_rmb:+.1f}/克)，处于正常波动区间"
+                    )
+                ),
+                "formula": f"COMEX折算 = ${gc_usd_oz:,.1f}/oz × {fx_rate:.4f} ÷ 31.1035 = ¥{comex_rmb_g:.2f}/克 | 内外价差 = ¥{prem_rmb:+.2f}/克 ({prem_pct:+.2f}%)",
+                "real_asset_ref": f"沪金 ¥{au_rmb_g:.1f} | COMEX ${gc_usd_oz:,.0f}",
+                "pm_url": "https://finance.yahoo.com/quote/GC%3DF/",
+                "benchmark_url": "https://polymarket.com/markets?_q=gold",
+            }
+        )
+
+    # 3D. ★ WIND INSTITUTIONAL: Shanghai Crude (SC.INE) vs Brent Crude (B.IPE) Arbitrage Spread
+    if "SC.INE" in wquotes and ("B.IPE" in wquotes or "CL=F" in qmap):
+        sc_rmb = wquotes["SC.INE"]["price"]
+        ref_is_brent = "B.IPE" in wquotes
+        ext_usd = wquotes["B.IPE"]["price"] if ref_is_brent else qmap["CL=F"]["price"]
+        ext_name = "布伦特原油" if ref_is_brent else "WTI原油"
+        fx_rate = (
+            wquotes["USDCNH.FX"]["price"]
+            if "USDCNH.FX" in wquotes
+            else (wquotes["USDCNY.FX"]["price"] if "USDCNY.FX" in wquotes else qmap.get("CNY=X", {}).get("price", 7.0))
+        )
+        ext_rmb = round(ext_usd * fx_rate, 2)
+        prem_rmb = round(sc_rmb - ext_rmb, 2)
+        prem_pct = round((sc_rmb / ext_rmb - 1.0) * 100.0, 2) if ext_rmb > 0 else 0.0
+        abs_prem = abs(prem_pct)
+        bar_dom = round(min(max(50.0 + prem_pct * 4.0, 8.0), 92.0), 2)
+
+        signals.append(
+            {
+                "id": "fxcom-wind-crude-arb",
+                "category": "fx_commodities",
+                "category_cn": "外汇与大宗商品",
+                "model_tier": "DIRECT_ARB",
+                "display_unit": "%",
+                "sub_type": f"能源内外盘直比 (上海原油 SC.INE vs {ext_name})",
+                "title": f"原油内外盘价差：上海SC ¥{sc_rmb:.1f}/桶 vs {ext_name}折算 ¥{ext_rmb:.1f}/桶",
+                "pm_label": f"上海国际能源 SC 主连 (日 {wquotes['SC.INE']['change_1d_pct']:+.2f}%)",
+                "pm_prob": bar_dom,
+                "pm_value_text": f"¥{sc_rmb:.1f}/桶",
+                "benchmark_label": f"{ext_name} (${ext_usd:.2f}) 按汇率 {fx_rate:.4f} 折算",
+                "benchmark_prob": 50.0,
+                "benchmark_value_text": f"¥{ext_rmb:.1f}/桶",
+                "spread_pp": prem_pct,
+                "abs_spread_pp": abs_prem,
+                "net_edge_est_pp": round(max(abs_prem - 1.5, 0.0), 2),
+                "signal_level": "ACTIONABLE" if abs_prem >= 4.5 else ("WATCH" if abs_prem >= 2.2 else "ALIGNED"),
+                "direction": (
+                    f"上海 SC 原油相对{ext_name}溢价 +{prem_pct:.2f}% (+¥{prem_rmb:.1f}/桶)：计入运费/亚洲溢价偏高，警惕地缘缓和后溢价收敛"
+                    if prem_pct >= 2.2
+                    else (
+                        f"上海 SC 原油相对{ext_name}贴水 {prem_pct:.2f}% (¥{prem_rmb:.1f}/桶)：内盘明显偏弱于外盘（内需担忧或贴水修复机会）"
+                        if prem_pct <= -2.2
+                        else f"SC 原油与{ext_name}折算价差 {prem_pct:+.2f}%，处于合理运费区间"
+                    )
+                ),
+                "formula": f"{ext_name}折算 = ${ext_usd:.2f} × {fx_rate:.4f} = ¥{ext_rmb:.1f}/桶 | SC-外盘价差 = ¥{prem_rmb:+.1f}/桶 ({prem_pct:+.2f}%)",
+                "real_asset_ref": f"SC ¥{sc_rmb:.1f} | {ext_name} ${ext_usd:.2f}",
+                "pm_url": "https://polymarket.com/markets?_q=oil",
+                "benchmark_url": "https://finance.yahoo.com/quote/CL%3DF/",
             }
         )
 
@@ -1632,6 +1754,62 @@ def compute_arbitrage_signals(
                 "real_asset_ref": f"SOXX ${soxx['price']:.2f} | NDX {ndx['price']:,.0f}",
                 "pm_url": tech_ev["url"],
                 "benchmark_url": "https://finance.yahoo.com/quote/SOXX/",
+            }
+        )
+
+    # 4C. ★ WIND INSTITUTIONAL: China Equity Futures Basis (IF/IM) & 30Y CGB Futures (TL) vs Policy
+    if "IF.CFE" in wquotes and "000300.SH" in wquotes:
+        if_b_pct = wderived.get("if_basis_pct", 0.0)
+        if_b_pts = wderived.get("if_basis_pts", 0.0)
+        im_b_pct = wderived.get("im_basis_pct")
+        im_b_pts = wderived.get("im_basis_pts")
+        tl_q = wquotes.get("TL.CFE")
+        t_q = wquotes.get("T.CFE")
+        bar_fut = round(min(max(50.0 + if_b_pct * 15.0, 8.0), 92.0), 2)
+        abs_basis = abs(if_b_pct)
+
+        signals.append(
+            {
+                "id": "eq-wind-cn-basis-bond",
+                "category": "equities",
+                "category_cn": "股市与行业 ETF",
+                "model_tier": "DIRECT_ARB",
+                "display_unit": "%",
+                "sub_type": "中国期现套利与股债定价 (IF/IM 基差 & 30Y 国债期货 TL)",
+                "title": f"A股期现贴水监控：IF基差 {if_b_pts:+.1f}点 ({if_b_pct:+.2f}%)"
+                + (f" | IM基差 {im_b_pct:+.2f}%" if im_b_pct is not None else ""),
+                "pm_label": f"沪深300期货 IF ({wquotes['IF.CFE']['price']:.1f}, 日 {wquotes['IF.CFE']['change_1d_pct']:+.2f}%)",
+                "pm_prob": bar_fut,
+                "pm_value_text": f"{wquotes['IF.CFE']['price']:.1f}",
+                "benchmark_label": f"沪深300现货指数 ({wquotes['000300.SH']['price']:.1f}, 日 {wquotes['000300.SH']['change_1d_pct']:+.2f}%)",
+                "benchmark_prob": 50.0,
+                "benchmark_value_text": f"{wquotes['000300.SH']['price']:.1f}",
+                "spread_pp": if_b_pct,
+                "abs_spread_pp": abs_basis,
+                "net_edge_est_pp": round(max(abs_basis - 0.3, 0.0), 2),
+                "signal_level": "ACTIONABLE" if abs_basis >= 1.2 else ("WATCH" if abs_basis >= 0.6 else "ALIGNED"),
+                "direction": (
+                    f"股指期货显著贴水 {if_b_pct:.2f}%（市场避险/对冲成本走高）：若政策面偏暖，关注多期货空现货或替代指数多头吃贴水机会"
+                    if if_b_pct <= -0.6
+                    else (
+                        f"股指期货升水 +{if_b_pct:.2f}%：期货情绪乐观领先现货，关注正向期现套利空间"
+                        if if_b_pct >= 0.6
+                        else "IF 期现基差处于平水附近，股指期货与现货定价均衡"
+                    )
+                ),
+                "formula": (
+                    f"IF基差={if_b_pts:+.2f}点 ({if_b_pct:+.2f}%)"
+                    + (f" | IM基差={im_b_pts:+.2f}点 ({im_b_pct:+.2f}%)" if im_b_pts is not None else "")
+                    + (f" | 30Y国债期货 TL={tl_q['price']:.2f} ({tl_q['change_1d_pct']:+.2f}%)" if tl_q else "")
+                    + (f" | 10Y国债 T={t_q['price']:.3f} ({t_q['change_1d_pct']:+.2f}%)" if t_q else "")
+                ),
+                "real_asset_ref": (
+                    f"TL {tl_q['price']:.2f} | 恒科 {wquotes['HSTECH.HI']['price']:.0f}"
+                    if tl_q and "HSTECH.HI" in wquotes
+                    else f"IF {wquotes['IF.CFE']['price']:.1f}"
+                ),
+                "pm_url": "https://polymarket.com/markets?_q=china",
+                "benchmark_url": "https://www.gov.cn/zhengce/zuixin/index.htm",
             }
         )
 
@@ -1783,7 +1961,7 @@ def run_collection() -> dict[str, Any]:
     t_start = time.time()
     DATA_DIR.mkdir(parents=True, exist_ok=True)
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=7) as ex:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
         f_quotes = ex.submit(collect_market_quotes)
         f_deribit = ex.submit(collect_deribit_surface)
         f_pm = ex.submit(collect_polymarket)
@@ -1791,6 +1969,7 @@ def run_collection() -> dict[str, Any]:
         f_trump = ex.submit(collect_trump_feed)
         f_china = ex.submit(collect_china_policies)
         f_news = ex.submit(collect_western_news)
+        f_wind = ex.submit(collect_wind_bundle)
 
         quotes, st_quotes = f_quotes.result()
         deribit_surface, st_deribit = f_deribit.result()
@@ -1799,6 +1978,7 @@ def run_collection() -> dict[str, Any]:
         trump_posts, st_trump = f_trump.result()
         china_policies, st_china = f_china.result()
         western_news, st_news = f_news.result()
+        wind_bundle, st_wind = f_wind.result()
 
     arbitrage = compute_arbitrage_signals(
         quotes=quotes,
@@ -1808,6 +1988,7 @@ def run_collection() -> dict[str, Any]:
         trump_posts=trump_posts,
         china_policies=china_policies,
         western_news=western_news,
+        wind_bundle=wind_bundle,
     )
 
     st_tr = enrich_with_chinese_translations(
@@ -1817,20 +1998,25 @@ def run_collection() -> dict[str, Any]:
         arbitrage=arbitrage,
     )
 
+    sources_health = [
+        st_pm,
+        st_kalshi,
+        st_quotes,
+        st_deribit,
+        st_trump,
+        st_china,
+        st_news,
+        st_tr,
+    ]
+    if wind_bundle.get("enabled"):
+        sources_health.insert(3, st_wind)
+
     snapshot = {
         "generated_at": iso_now(),
         "duration_ms": int((time.time() - t_start) * 1000),
-        "sources_health": [
-            st_pm,
-            st_kalshi,
-            st_quotes,
-            st_deribit,
-            st_trump,
-            st_china,
-            st_news,
-            st_tr,
-        ],
+        "sources_health": sources_health,
         "market_quotes": quotes,
+        "cn_institutional": wind_bundle,
         "deribit_btc_spot": deribit_surface.get("btc_spot", 0.0),
         "arbitrage": arbitrage,
         "trump_posts": trump_posts,

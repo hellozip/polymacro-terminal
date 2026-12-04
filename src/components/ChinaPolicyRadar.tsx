@@ -2,17 +2,24 @@
 
 import React, { useMemo, useState } from "react";
 import { ExternalLink, Landmark } from "lucide-react";
-import type { ChinaPolicy, MarketQuote } from "@/lib/types";
+import type { ChinaPolicy, CnInstitutionalBundle, MarketQuote } from "@/lib/types";
 import { formatBeijingTime, formatRelativeTime } from "./formatters";
 
 interface Props {
   policies: ChinaPolicy[];
   quotesMap: Record<string, MarketQuote>;
+  cnInstitutional?: CnInstitutionalBundle;
   compact?: boolean;
   onExpandAll?: () => void;
 }
 
-export default function ChinaPolicyRadar({ policies, quotesMap, compact = false, onExpandAll }: Props) {
+export default function ChinaPolicyRadar({
+  policies,
+  quotesMap,
+  cnInstitutional,
+  compact = false,
+  onExpandAll,
+}: Props) {
   const [cat, setCat] = useState<string>("ALL");
 
   const categories = useMemo(() => {
@@ -26,9 +33,74 @@ export default function ChinaPolicyRadar({ policies, quotesMap, compact = false,
     return compact ? list.slice(0, 7) : list;
   }, [policies, cat, compact]);
 
-  const cnBenchmarks = ["CNY=X", "KWEB", "FXI", "ASHR", "^HSI"]
-    .map((s) => quotesMap[s])
-    .filter(Boolean);
+  const cnBenchmarks = useMemo(() => {
+    const wq = cnInstitutional?.enabled ? cnInstitutional.quotes : [];
+    if (wq.length > 0) {
+      const want = ["TL.CFE", "T.CFE", "000300.SH", "HSTECH.HI", "USDCNH.FX", "AU.SHF"];
+      const map = new Map(wq.map((q) => [q.code, q]));
+      const picked = want
+        .map((c) => map.get(c))
+        .filter((x): x is NonNullable<typeof x> => Boolean(x))
+        .map((q) => ({
+          symbol: q.code,
+          name_cn: q.name_cn,
+          price: q.price,
+          change_1d_pct: q.change_1d_pct,
+        }));
+      if (picked.length >= 4) return picked;
+    }
+    return ["CNY=X", "KWEB", "FXI", "ASHR", "^HSI"]
+      .map((s) => quotesMap[s])
+      .filter(Boolean)
+      .map((q) => ({
+        symbol: q.symbol,
+        name_cn: q.name_cn,
+        price: q.price,
+        change_1d_pct: q.change_1d_pct,
+      }));
+  }, [cnInstitutional, quotesMap]);
+
+  const macroPills = useMemo(() => {
+    if (!cnInstitutional?.enabled) return [];
+    const pills: Array<{ label: string; value: string; tone?: "pos" | "neg" | "neutral" }> = [];
+    const d = cnInstitutional.derived || {};
+    const mMap = new Map(cnInstitutional.macro_anchors.map((m) => [m.key, m]));
+    const cn10 = mMap.get("cn_10y");
+    const us10 = mMap.get("us_10y");
+    const pmi = mMap.get("cn_pmi");
+    if (cn10) pills.push({ label: "中国10Y国债", value: `${cn10.value.toFixed(2)}%` });
+    if (d.cn_us_10y_spread_bps !== undefined) {
+      pills.push({
+        label: "中美10Y利差",
+        value: `${d.cn_us_10y_spread_bps > 0 ? "+" : ""}${d.cn_us_10y_spread_bps.toFixed(0)}bp`,
+        tone: d.cn_us_10y_spread_bps < -200 ? "neg" : "neutral",
+      });
+    }
+    if (d.cnh_cny_pips !== undefined) {
+      pills.push({
+        label: "离岸-在岸点差",
+        value: `${d.cnh_cny_pips >= 0 ? "+" : ""}${d.cnh_cny_pips.toFixed(0)}点`,
+      });
+    }
+    if (d.if_basis_pct !== undefined) {
+      pills.push({
+        label: "IF期现基差",
+        value: `${d.if_basis_pct >= 0 ? "+" : ""}${d.if_basis_pct.toFixed(2)}%`,
+        tone: d.if_basis_pct < -0.5 ? "neg" : "pos",
+      });
+    }
+    if (pmi) {
+      pills.push({
+        label: "制造业PMI",
+        value: pmi.value.toFixed(1),
+        tone: pmi.value >= 50 ? "pos" : "neg",
+      });
+    }
+    if (us10 && !compact) {
+      pills.push({ label: "美债10Y", value: `${us10.value.toFixed(2)}%` });
+    }
+    return pills;
+  }, [cnInstitutional, compact]);
 
   return (
     <section className="terminal-card rounded-xl p-4 flex flex-col h-full">
@@ -54,7 +126,7 @@ export default function ChinaPolicyRadar({ policies, quotesMap, compact = false,
 
       {/* China Assets Live Strip */}
       {cnBenchmarks.length > 0 && (
-        <div className={`mt-3 grid gap-2 ${compact ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2 sm:grid-cols-5"}`}>
+        <div className={`mt-3 grid gap-2 ${compact ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2 sm:grid-cols-6"}`}>
           {cnBenchmarks.map((q) => (
             <div
               key={q.symbol}
@@ -63,7 +135,7 @@ export default function ChinaPolicyRadar({ policies, quotesMap, compact = false,
               <div className="text-[10px] text-slate-400 truncate">{q.name_cn}</div>
               <div className="mt-0.5 flex items-baseline justify-between gap-1">
                 <span className="font-mono text-xs font-semibold text-slate-100 truncate">
-                  {q.price >= 1000 ? q.price.toFixed(0) : q.price.toFixed(2)}
+                  {q.price >= 1000 ? q.price.toFixed(0) : q.price < 20 ? q.price.toFixed(4) : q.price.toFixed(2)}
                 </span>
                 <span
                   className={`font-mono text-[10px] font-medium shrink-0 ${
@@ -75,6 +147,28 @@ export default function ChinaPolicyRadar({ policies, quotesMap, compact = false,
                 </span>
               </div>
             </div>
+          ))}
+        </div>
+      )}
+
+      {/* CN-US Official Macro Anchors Strip */}
+      {macroPills.length > 0 && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 rounded-lg bg-slate-900/70 border border-slate-800/80 px-2.5 py-1.5 text-[11px]">
+          {macroPills.map((p) => (
+            <span key={p.label} className="inline-flex items-center gap-1 rounded bg-slate-950/80 border border-slate-800 px-2 py-0.5">
+              <span className="text-slate-400">{p.label}</span>
+              <span
+                className={`font-mono font-semibold ${
+                  p.tone === "pos"
+                    ? "text-emerald-300"
+                    : p.tone === "neg"
+                    ? "text-amber-300"
+                    : "text-slate-100"
+                }`}
+              >
+                {p.value}
+              </span>
+            </span>
           ))}
         </div>
       )}

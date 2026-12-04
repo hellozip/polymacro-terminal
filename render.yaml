@@ -15,3 +15,7 @@ services:
         value: "180"
       - key: X_BEARER_TOKEN
         sync: false
+      - key: WIND_SITE_URL
+        sync: false
+      - key: WIND_EMPLOYEE_TOKEN
+        sync: false

@@ -30,15 +30,18 @@ export interface ArbitrageSignal {
   category: "rates" | "crypto_cross" | "fx_commodities" | "equities";
   category_cn: string;
   model_tier: "DIRECT_ARB" | "MACRO_DIVERGENCE";
+  display_unit?: "pp" | "%";
   sub_type: string;
   title: string;
   title_zh?: string;
   pm_label: string;
   pm_label_zh?: string;
   pm_prob: number;
+  pm_value_text?: string;
   benchmark_label: string;
   benchmark_label_zh?: string;
   benchmark_prob: number;
+  benchmark_value_text?: string;
   spread_pp: number;
   abs_spread_pp: number;
   net_edge_est_pp: number;
@@ -135,11 +138,49 @@ export interface WesternNewsItem {
   linked_assets: string[];
 }
 
+export interface CnInstitutionalQuote {
+  code: string;
+  name_cn: string;
+  group: "cn_rates" | "cn_equities" | "cn_fx" | "cn_commodities";
+  unit: string;
+  price: number;
+  prev_close: number;
+  change_1d_pct: number;
+}
+
+export interface MacroAnchor {
+  key: string;
+  name_cn: string;
+  unit: string;
+  region: "CN" | "US";
+  value: number;
+  delta: number;
+  as_of: string;
+}
+
+export interface CnInstitutionalBundle {
+  enabled: boolean;
+  quotes: CnInstitutionalQuote[];
+  macro_anchors: MacroAnchor[];
+  derived: {
+    cn_us_10y_spread_bps?: number;
+    cn_us_2y_spread_bps?: number;
+    cn_10y_2y_bps?: number;
+    us_10y_2y_bps?: number;
+    cnh_cny_pips?: number;
+    if_basis_pts?: number;
+    if_basis_pct?: number;
+    im_basis_pts?: number;
+    im_basis_pct?: number;
+  };
+}
+
 export interface TerminalSnapshot {
   generated_at: string;
   duration_ms: number;
   sources_health: SourceHealth[];
   market_quotes: MarketQuote[];
+  cn_institutional?: CnInstitutionalBundle;
   deribit_btc_spot: number;
   arbitrage: ArbitrageBundle;
   trump_posts: TrumpPost[];

@@ -392,19 +392,21 @@ function SignalCard({
 
         {/* Spread pill */}
         <div className="text-right shrink-0">
-          <div className="text-[10px] text-slate-400">价差 (PM - 基准)</div>
+          <div className="text-[10px] text-slate-400">
+            {sig.display_unit === "%" ? "实时价差 / 溢价" : "价差 (PM - 基准)"}
+          </div>
           <div
             className={`font-mono text-lg font-bold ${
-              sig.spread_pp > 3
+              sig.spread_pp > (sig.display_unit === "%" ? 0.6 : 3)
                 ? "text-rose-400"
-                : sig.spread_pp < -3
+                : sig.spread_pp < (sig.display_unit === "%" ? -0.6 : -3)
                 ? "text-emerald-400"
                 : "text-slate-200"
             }`}
           >
             {sig.spread_pp >= 0 ? "+" : ""}
             {sig.spread_pp.toFixed(2)}
-            <span className="text-xs ml-0.5">pp</span>
+            <span className="text-xs ml-0.5">{sig.display_unit || "pp"}</span>
           </div>
           <div className="font-mono text-[10px] text-slate-500">
             参考资产: {sig.real_asset_ref}
@@ -417,7 +419,9 @@ function SignalCard({
         <div>
           <div className="flex justify-between text-[11px] mb-1">
             <span className="text-sky-300 truncate pr-2">{displayPmLabel}</span>
-            <span className="font-mono font-semibold text-sky-200">{sig.pm_prob.toFixed(1)}%</span>
+            <span className="font-mono font-semibold text-sky-200 shrink-0">
+              {sig.pm_value_text || `${sig.pm_prob.toFixed(1)}%`}
+            </span>
           </div>
           <div className="h-2 w-full rounded-full bg-slate-800 overflow-hidden">
             <div
@@ -430,7 +434,9 @@ function SignalCard({
         <div>
           <div className="flex justify-between text-[11px] mb-1">
             <span className="text-amber-300 truncate pr-2">{displayBenchLabel}</span>
-            <span className="font-mono font-semibold text-amber-200">{sig.benchmark_prob.toFixed(1)}%</span>
+            <span className="font-mono font-semibold text-amber-200 shrink-0">
+              {sig.benchmark_value_text || `${sig.benchmark_prob.toFixed(1)}%`}
+            </span>
           </div>
           <div className="h-2 w-full rounded-full bg-slate-800 overflow-hidden">
             <div

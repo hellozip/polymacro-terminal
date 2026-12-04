@@ -291,6 +291,55 @@ export default function TerminalApp({ initialSnapshot }: { initialSnapshot: Term
 
       {/* Main Workspace */}
       <main className="mx-auto w-full max-w-[1600px] flex-1 px-3 sm:px-5 py-5 space-y-5">
+        {/* CN-US Institutional Macro & Cross-Market Strip */}
+        {snapshot.cn_institutional?.enabled && (
+          <div className="terminal-card rounded-xl px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="text-xs font-semibold text-slate-100">
+                  中国债汇商实时基准 & 中美官方宏观锚
+                </span>
+              </div>
+              <span className="text-[11px] text-slate-400">
+                实时接入国债期货 · 股指基差 · 在岸/离岸人民币 · 沪金/SC原油 · 中美官方利差与通胀
+              </span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
+              {snapshot.cn_institutional.macro_anchors.slice(0, 6).map((m) => (
+                <div
+                  key={m.key}
+                  className="rounded-lg bg-slate-950/75 border border-slate-800/80 px-2.5 py-1.5"
+                >
+                  <div className="text-[10px] text-slate-400 truncate">{m.name_cn}</div>
+                  <div className="mt-0.5 font-mono text-xs font-semibold text-slate-100">
+                    {m.value.toFixed(m.unit === "%" ? 2 : m.key === "cny_mid" ? 4 : 1)}
+                    {m.unit}
+                  </div>
+                </div>
+              ))}
+              {snapshot.cn_institutional.derived.cn_us_10y_spread_bps !== undefined && (
+                <div className="rounded-lg bg-amber-950/25 border border-amber-500/30 px-2.5 py-1.5">
+                  <div className="text-[10px] text-amber-300 truncate">中美10Y国债利差</div>
+                  <div className="mt-0.5 font-mono text-xs font-bold text-amber-200">
+                    {snapshot.cn_institutional.derived.cn_us_10y_spread_bps > 0 ? "+" : ""}
+                    {snapshot.cn_institutional.derived.cn_us_10y_spread_bps.toFixed(0)}bp
+                  </div>
+                </div>
+              )}
+              {snapshot.cn_institutional.derived.cnh_cny_pips !== undefined && (
+                <div className="rounded-lg bg-sky-950/25 border border-sky-500/30 px-2.5 py-1.5">
+                  <div className="text-[10px] text-sky-300 truncate">离岸-在岸点差</div>
+                  <div className="mt-0.5 font-mono text-xs font-bold text-sky-200">
+                    {snapshot.cn_institutional.derived.cnh_cny_pips >= 0 ? "+" : ""}
+                    {snapshot.cn_institutional.derived.cnh_cny_pips.toFixed(0)}点
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
         {activeTab === "overview" && (
           <>
             {/* Hero: Arbitrage & Mispricing Radar */}
@@ -328,6 +377,7 @@ export default function TerminalApp({ initialSnapshot }: { initialSnapshot: Term
                 <ChinaPolicyRadar
                   policies={snapshot.china_policies}
                   quotesMap={quotesMap}
+                  cnInstitutional={snapshot.cn_institutional}
                   compact
                   onExpandAll={() => setActiveTab("china")}
                 />
@@ -347,7 +397,13 @@ export default function TerminalApp({ initialSnapshot }: { initialSnapshot: Term
         {activeTab === "arbitrage" && <ArbitrageRadar arbitrage={snapshot.arbitrage} showOriginal={showOriginal} />}
         {activeTab === "trump" && <TrumpFeed posts={snapshot.trump_posts} quotesMap={quotesMap} showOriginal={showOriginal} />}
         {activeTab === "polymarket" && <PolymarketBoard events={snapshot.polymarket_events} showOriginal={showOriginal} />}
-        {activeTab === "china" && <ChinaPolicyRadar policies={snapshot.china_policies} quotesMap={quotesMap} />}
+        {activeTab === "china" && (
+          <ChinaPolicyRadar
+            policies={snapshot.china_policies}
+            quotesMap={quotesMap}
+            cnInstitutional={snapshot.cn_institutional}
+          />
+        )}
         {activeTab === "western" && <GlobalFinanceWire articles={snapshot.western_news} showOriginal={showOriginal} />}
       </main>
 

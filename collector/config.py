@@ -10,6 +10,31 @@ DATA_DIR = BASE_DIR / "data"
 SNAPSHOT_PATH = DATA_DIR / "snapshot.json"
 HISTORY_PATH = DATA_DIR / "history.jsonl"
 
+
+def _load_local_env() -> None:
+    """Load .env.local for local dev without overriding existing process env vars."""
+    env_file = BASE_DIR / ".env.local"
+    if not env_file.exists():
+        return
+    try:
+        for line in env_file.read_text(encoding="utf-8").splitlines():
+            s = line.strip()
+            if not s or s.startswith("#") or "=" not in s:
+                continue
+            k, v = s.split("=", 1)
+            k = k.strip()
+            v = v.strip().strip('"').strip("'")
+            if k and k not in os.environ:
+                os.environ[k] = v
+    except Exception:
+        pass
+
+
+_load_local_env()
+
+WIND_SITE_URL = os.environ.get("WIND_SITE_URL", "").strip()
+WIND_EMPLOYEE_TOKEN = os.environ.get("WIND_EMPLOYEE_TOKEN", "").strip()
+
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
