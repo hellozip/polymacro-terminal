@@ -10,6 +10,7 @@ import json
 import os
 import re
 import ssl
+import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -127,8 +128,10 @@ def _translate_single_mymemory(text: str) -> str:
     return text
 
 
-def _translate_chunk(chunk: list[str]) -> dict[str, str]:
+def _translate_chunk(chunk: list[str], deadline: float) -> dict[str, str]:
     result: dict[str, str] = {}
+    if time.monotonic() > deadline:
+        return {s: s for s in chunk}
     try:
         translated = _translate_batch_google_c5(chunk)
         if translated and len(translated) == len(chunk):
@@ -138,8 +141,11 @@ def _translate_chunk(chunk: list[str]) -> dict[str, str]:
     except Exception:
         pass
 
-    # Fallback: try smaller sub-batches or MyMemory for critical short strings
+    # Bounded fallback: never exceed overall deadline
     for s in chunk:
+        if time.monotonic() > deadline:
+            result[s] = s
+            continue
         try:
             tr_one = _translate_batch_google_c5([s])
             if tr_one:
@@ -147,14 +153,14 @@ def _translate_chunk(chunk: list[str]) -> dict[str, str]:
                 continue
         except Exception:
             pass
-        result[s] = _translate_single_mymemory(s)
+        result[s] = s
     return result
 
 
-def batch_translate(texts: Iterable[str]) -> dict[str, str]:
+def batch_translate(texts: Iterable[str], max_seconds: float = 15.0) -> dict[str, str]:
     """
     Translate an iterable of strings EN -> ZH-CN using local cache + parallel batching.
-    Returns mapping {original_text: translated_text}.
+    Returns mapping {original_text: translated_text}. Strictly bounded by max_seconds.
     """
     cache = load_cache()
     mapping: dict[str, str] = {}
@@ -180,7 +186,6 @@ def batch_translate(texts: Iterable[str]) -> dict[str, str]:
             to_fetch.append(s)
 
     if to_fetch:
-        # Chunk by both count (max 14) and char budget (max 2800 chars)
         chunks: list[list[str]] = []
         cur: list[str] = []
         cur_chars = 0
@@ -194,9 +199,12 @@ def batch_translate(texts: Iterable[str]) -> dict[str, str]:
         if cur:
             chunks.append(cur)
 
-        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
-            futs = [ex.submit(_translate_chunk, ch) for ch in chunks]
-            for fut in concurrent.futures.as_completed(futs):
+        deadline = time.monotonic() + max_seconds
+        ex = concurrent.futures.ThreadPoolExecutor(max_workers=4)
+        try:
+            futs = [ex.submit(_translate_chunk, ch, deadline) for ch in chunks]
+            done, _ = concurrent.futures.wait(futs, timeout=max_seconds)
+            for fut in done:
                 try:
                     res = fut.result()
                     for k, v in res.items():
@@ -205,6 +213,8 @@ def batch_translate(texts: Iterable[str]) -> dict[str, str]:
                             cache[k] = v
                 except Exception:
                     continue
+        finally:
+            ex.shutdown(wait=False, cancel_futures=True)
 
         save_cache(cache)
 

@@ -1957,28 +1957,85 @@ def enrich_with_chinese_translations(
     }
 
 
+def _load_previous_snapshot() -> dict[str, Any]:
+    try:
+        if SNAPSHOT_PATH.exists():
+            return json.loads(SNAPSHOT_PATH.read_text(encoding="utf-8"))
+    except Exception:
+        pass
+    return {}
+
+
 def run_collection() -> dict[str, Any]:
     t_start = time.time()
     DATA_DIR.mkdir(parents=True, exist_ok=True)
+    prev = _load_previous_snapshot()
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
-        f_quotes = ex.submit(collect_market_quotes)
-        f_deribit = ex.submit(collect_deribit_surface)
-        f_pm = ex.submit(collect_polymarket)
-        f_kalshi = ex.submit(collect_kalshi)
-        f_trump = ex.submit(collect_trump_feed)
-        f_china = ex.submit(collect_china_policies)
-        f_news = ex.submit(collect_western_news)
-        f_wind = ex.submit(collect_wind_bundle)
+    source_specs = [
+        ("quotes", "Yahoo Finance 行情", collect_market_quotes, prev.get("market_quotes", [])),
+        ("deribit", "Deribit BTC 期权曲面", collect_deribit_surface, {"btc_spot": prev.get("deribit_btc_spot", 0.0), "options": []}),
+        ("pm", "Polymarket Gamma API", collect_polymarket, prev.get("polymarket_events", [])),
+        ("kalshi", "Kalshi v2 预测市场 API", collect_kalshi, prev.get("kalshi_events", [])),
+        ("trump", "Trump X / Truth Social 追踪", collect_trump_feed, prev.get("trump_posts", [])),
+        ("china", "中国重大政策雷达 (gov.cn/部委)", collect_china_policies, prev.get("china_policies", [])),
+        ("news", "欧美主流财经 (Reuters/FT/BBG/TheInfo)", collect_western_news, prev.get("western_news", [])),
+        ("wind", "中国债汇商与中美宏观库", collect_wind_bundle, prev.get("cn_institutional", {"enabled": False, "quotes": [], "macro_anchors": [], "derived": {}})),
+    ]
 
-        quotes, st_quotes = f_quotes.result()
-        deribit_surface, st_deribit = f_deribit.result()
-        pm_events, st_pm = f_pm.result()
-        kalshi_events, st_kalshi = f_kalshi.result()
-        trump_posts, st_trump = f_trump.result()
-        china_policies, st_china = f_china.result()
-        western_news, st_news = f_news.result()
-        wind_bundle, st_wind = f_wind.result()
+    results: dict[str, Any] = {}
+    statuses: dict[str, dict[str, Any]] = {}
+
+    ex = concurrent.futures.ThreadPoolExecutor(max_workers=8)
+    try:
+        fut_map = {ex.submit(fn): (key, label, fallback) for key, label, fn, fallback in source_specs}
+        done, pending = concurrent.futures.wait(fut_map.keys(), timeout=22.0)
+
+        for fut in done:
+            key, label, fallback = fut_map[fut]
+            try:
+                data_val, st = fut.result()
+                results[key] = data_val
+                statuses[key] = st
+            except Exception as exc:
+                results[key] = fallback
+                statuses[key] = {
+                    "source": label,
+                    "ok": False,
+                    "count": len(fallback) if isinstance(fallback, list) else 0,
+                    "error": f"降级沿用缓存({type(exc).__name__})",
+                    "latency_ms": int((time.time() - t_start) * 1000),
+                }
+
+        for fut in pending:
+            key, label, fallback = fut_map[fut]
+            results[key] = fallback
+            statuses[key] = {
+                "source": label,
+                "ok": False,
+                "count": len(fallback) if isinstance(fallback, list) else 0,
+                "error": "上游超时，已沿用上次缓存",
+                "latency_ms": 22000,
+            }
+    finally:
+        ex.shutdown(wait=False, cancel_futures=True)
+
+    quotes = results["quotes"]
+    deribit_surface = results["deribit"]
+    pm_events = results["pm"]
+    kalshi_events = results["kalshi"]
+    trump_posts = results["trump"]
+    china_policies = results["china"]
+    western_news = results["news"]
+    wind_bundle = results["wind"]
+
+    st_quotes = statuses["quotes"]
+    st_deribit = statuses["deribit"]
+    st_pm = statuses["pm"]
+    st_kalshi = statuses["kalshi"]
+    st_trump = statuses["trump"]
+    st_china = statuses["china"]
+    st_news = statuses["news"]
+    st_wind = statuses["wind"]
 
     arbitrage = compute_arbitrage_signals(
         quotes=quotes,
@@ -2032,6 +2089,15 @@ def run_collection() -> dict[str, Any]:
     tmp_path = SNAPSHOT_PATH.with_suffix(".tmp")
     tmp_path.write_text(json.dumps(snapshot, ensure_ascii=False, indent=2), encoding="utf-8")
     os.replace(tmp_path, SNAPSHOT_PATH)
+
+    # Automatically mark-to-market & rebalance the live macro-hedge shadow portfolio
+    try:
+        from shadow_engine import sync_shadow_portfolio
+
+        sync_shadow_portfolio(snapshot, rebalance=True)
+    except Exception as exc:
+        print(f"[WARN] shadow_engine sync skipped: {exc}", file=sys.stderr)
+
     return snapshot
 
 
@@ -2049,3 +2115,5 @@ if __name__ == "__main__":
             f"  [{s['signal_level']:10s}] [{s['category']:14s}] {s['title']} | "
             f"PM={s['pm_prob']}% vs Bench={s['benchmark_prob']}% | Spread={s['spread_pp']:+.2f}pp"
         )
+    sys.stdout.flush()
+    os._exit(0)

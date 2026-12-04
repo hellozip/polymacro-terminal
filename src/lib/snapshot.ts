@@ -88,7 +88,7 @@ async function runCollectorInternal(): Promise<TerminalSnapshot> {
     try {
       await execFileAsync(py, ["-B", COLLECTOR_SCRIPT], {
         cwd: process.cwd(),
-        timeout: 55_000,
+        timeout: 90_000,
         env: {
           ...process.env,
           PYTHONIOENCODING: "utf-8",
