@@ -1,22 +1,22 @@
 import type { Metadata } from "next";
 import "./globals.css";
 
-const title = "重磅快讯 | POLYMACRO";
-const description = "聚合欧美财经新闻、中国政策与特朗普公开动态。";
-
 export const metadata: Metadata = {
-  title,
-  description,
+  title: "全球宏观情报与预测市场套利终端 | POLYMACRO",
+  description:
+    "实时聚合特朗普动态、Polymarket热门定价、中国重大政策、欧美主流财经快讯（路透/FT/彭博/The Information），量化追踪预测市场与真实金融资产的错价套利空间。",
   openGraph: {
-    title,
-    description,
+    title: "全球宏观情报与预测市场套利终端 | POLYMACRO",
+    description:
+      "特朗普发言监控 · Polymarket 热门赔率 · 中国重大政策 · 欧美主流财经 · 跨市场套利错价雷达（全中文实时更新）",
     type: "website",
     locale: "zh_CN",
   },
   twitter: {
-    card: "summary",
-    title,
-    description,
+    card: "summary_large_image",
+    title: "全球宏观情报与预测市场套利终端 | POLYMACRO",
+    description:
+      "实时对比 Polymarket 赔率与 Kalshi、CME 联邦基金期货、Deribit 期权曲面及全球资产定价偏差。",
   },
 };
 

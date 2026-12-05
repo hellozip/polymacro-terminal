@@ -2,9 +2,7 @@
 
 一个面向宏观与事件驱动研究者的实时新闻情报与定价错价观察网站（Next.js + Python 采集与量化引擎）。
 
-首页打开即展示当前快照的全部快讯，合并欧美财经、中国政策和特朗普公开动态。事件按市场冲击分排序，同分时按发布时间排序。
-
-## 数据与量化模块
+## 核心功能模块
 
 1. **预测市场 vs 实际市场定价 · 套利与错价雷达**
    - **利率与宏观期货**：Polymarket 美联储议息合约 vs Kalshi 同场次跨所直比 + CME 30D 联邦基金利率期货 (`ZQ`) 隐含路径 + 美债 `10Y-3M` 收益率曲线
@@ -25,10 +23,6 @@ powershell -ExecutionPolicy Bypass -File D:\macro-arb-terminal\refresh.ps1
 
 # 刷新数据并启动本地网站 (http://localhost:3100)
 powershell -ExecutionPolicy Bypass -File D:\macro-arb-terminal\start.ps1
-
-# 使用现有快照生成两本本机模拟账簿
-python collector/shadow_engine.py --rebalance
-python collector/ratesfx_engine.py --rebalance
 ```
 
 ## 快速上线部署（Render Blueprint 一键部署）

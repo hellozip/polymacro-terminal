@@ -1,5 +1,4 @@
 import TerminalApp from "@/components/TerminalApp";
-import { buildNewsFeed } from "@/lib/newsRank";
 import {
   ensureBackgroundScheduler,
   readSnapshot,
@@ -14,5 +13,5 @@ export default async function HomePage() {
   if (!snapshot) {
     snapshot = await triggerCollectorRefresh();
   }
-  return <TerminalApp initialFeed={buildNewsFeed(snapshot)} />;
+  return <TerminalApp initialSnapshot={snapshot} />;
 }

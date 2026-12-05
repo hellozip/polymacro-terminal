@@ -2097,12 +2097,6 @@ def run_collection() -> dict[str, Any]:
         sync_shadow_portfolio(snapshot, rebalance=True)
     except Exception as exc:
         print(f"[WARN] shadow_engine sync skipped: {exc}", file=sys.stderr)
-    try:
-        from ratesfx_engine import sync as sync_ratesfx
-
-        sync_ratesfx(snapshot, rebalance=True)
-    except Exception as exc:
-        print(f"[WARN] ratesfx_engine sync skipped: {exc}", file=sys.stderr)
 
     return snapshot
 

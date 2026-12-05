@@ -6,7 +6,5 @@ node_modules
 __pycache__
 *.pyc
 data/history.jsonl
-data/shadow*.json
-data/shadow*.jsonl
 .env
 .env.local
