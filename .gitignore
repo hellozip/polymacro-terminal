@@ -5,6 +5,8 @@ out/
 .env
 .env.local
 data/history.jsonl
+data/shadow*.json
+data/shadow*.jsonl
 *.log
 __pycache__/
 *.pyc
