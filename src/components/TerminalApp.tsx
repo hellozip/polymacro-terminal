@@ -4,32 +4,37 @@ import React, { useMemo, useState } from "react";
 import {
   Activity,
   BarChart3,
+  Briefcase,
+  Flame,
   Globe2,
   Landmark,
   Languages,
-  LayoutDashboard,
+  Layers,
   MessageSquareQuote,
   Radar,
   RefreshCw,
   ShieldCheck,
 } from "lucide-react";
-import type { MarketQuote, TerminalSnapshot } from "@/lib/types";
+import type { MarketQuote, ShadowPortfolioState, TerminalSnapshot } from "@/lib/types";
+import { buildTickerNews } from "@/lib/newsRank";
 import { formatBeijingTime, formatQuotePrice } from "./formatters";
 import ArbitrageRadar from "./ArbitrageRadar";
+import BreakingNewsBoard from "./BreakingNewsBoard";
+import ShadowPortfolio from "./ShadowPortfolio";
+import NewsTicker from "./NewsTicker";
 import TrumpFeed from "./TrumpFeed";
 import PolymarketBoard from "./PolymarketBoard";
 import ChinaPolicyRadar from "./ChinaPolicyRadar";
 import GlobalFinanceWire from "./GlobalFinanceWire";
 
-type TabId = "overview" | "arbitrage" | "trump" | "polymarket" | "china" | "western";
+type MainTabId = "breaking" | "arb_hub" | "news_hub";
+type ArbSubTabId = "radar" | "shadow_macro" | "shadow_rf" | "polymarket";
+type NewsSubTabId = "all" | "china" | "western" | "trump";
 
-const TABS: Array<{ id: TabId; label: string; icon: React.ComponentType<{ className?: string }> }> = [
-  { id: "overview", label: "总览驾驶舱", icon: LayoutDashboard },
-  { id: "arbitrage", label: "套利与错价雷达", icon: Radar },
-  { id: "trump", label: "特朗普动态", icon: MessageSquareQuote },
-  { id: "polymarket", label: "预测市场定价", icon: BarChart3 },
-  { id: "china", label: "中国重大政策", icon: Landmark },
-  { id: "western", label: "欧美主流财经", icon: Globe2 },
+const MAIN_TABS: Array<{ id: MainTabId; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+  { id: "breaking", label: "重磅快讯", icon: Flame },
+  { id: "arb_hub", label: "套利专区", icon: Radar },
+  { id: "news_hub", label: "中美新闻详情", icon: Globe2 },
 ];
 
 const TAPE_SYMBOLS = [
@@ -75,9 +80,21 @@ function MiniSparkline({ data, up }: { data: number[]; up: boolean }) {
   );
 }
 
-export default function TerminalApp({ initialSnapshot }: { initialSnapshot: TerminalSnapshot }) {
+export default function TerminalApp({
+  initialSnapshot,
+  initialShadow = null,
+  initialShadowRf = null,
+}: {
+  initialSnapshot: TerminalSnapshot;
+  initialShadow?: ShadowPortfolioState | null;
+  initialShadowRf?: ShadowPortfolioState | null;
+}) {
   const [snapshot, setSnapshot] = useState<TerminalSnapshot>(initialSnapshot);
-  const [activeTab, setActiveTab] = useState<TabId>("overview");
+  const [shadow, setShadow] = useState<ShadowPortfolioState | null>(initialShadow);
+  const [shadowRf, setShadowRf] = useState<ShadowPortfolioState | null>(initialShadowRf);
+  const [activeTab, setActiveTab] = useState<MainTabId>("breaking");
+  const [arbSubTab, setArbSubTab] = useState<ArbSubTabId>("radar");
+  const [newsSubTab, setNewsSubTab] = useState<NewsSubTabId>("all");
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [refreshErr, setRefreshErr] = useState<string | null>(null);
   const [refreshNotice, setRefreshNotice] = useState<string | null>(null);
@@ -96,6 +113,9 @@ export default function TerminalApp({ initialSnapshot }: { initialSnapshot: Term
     return TAPE_SYMBOLS.map((s) => quotesMap[s]).filter(Boolean);
   }, [quotesMap]);
 
+  const breakingCount = useMemo(() => buildTickerNews(snapshot, 30).length, [snapshot]);
+  const totalNewsCount =
+    snapshot.china_policies.length + snapshot.western_news.length + snapshot.trump_posts.length;
   const healthyCount = snapshot.sources_health.filter((s) => s.ok).length;
 
   const handleRefresh = async () => {
@@ -111,6 +131,12 @@ export default function TerminalApp({ initialSnapshot }: { initialSnapshot: Term
       }
       const nextSnap = (data.snapshot ? data.snapshot : data) as TerminalSnapshot;
       setSnapshot(nextSnap);
+      if (data.shadow) {
+        setShadow(data.shadow as ShadowPortfolioState);
+      }
+      if (data.shadow_ratesfx) {
+        setShadowRf(data.shadow_ratesfx as ShadowPortfolioState);
+      }
       if (data.message) {
         setRefreshNotice(String(data.message));
         setTimeout(() => setRefreshNotice(null), 6000);
@@ -124,6 +150,9 @@ export default function TerminalApp({ initialSnapshot }: { initialSnapshot: Term
 
   return (
     <div className="min-h-screen terminal-grid-bg flex flex-col">
+      {/* 第一栏：影响股价的重磅新闻滚动 */}
+      <NewsTicker snapshot={snapshot} quotesMap={quotesMap} />
+
       {/* Top Global Market Tape */}
       <div className="border-b border-slate-800/90 bg-[#05080f]/95 backdrop-blur">
         <div className="mx-auto max-w-[1600px] px-3 sm:px-5 py-2 overflow-x-auto">
@@ -184,7 +213,7 @@ export default function TerminalApp({ initialSnapshot }: { initialSnapshot: Term
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-400 truncate">
-                  特朗普言论 · Polymarket 定价 · 中国重大政策 · 欧美主流财经 · 跨市场套利观察
+                  重磅快讯 · 套利专区（错价雷达 / 双影子盘 / 预测市场） · 中美新闻详情
                 </p>
               </div>
             </div>
@@ -223,28 +252,40 @@ export default function TerminalApp({ initialSnapshot }: { initialSnapshot: Term
             </div>
           </div>
 
-          {/* Row 2: Full-width Navigation Tabs (no clipping at 1280px) */}
-          <nav className="flex items-center gap-1.5 overflow-x-auto border-t border-slate-800/70 pt-2">
-            {TABS.map((t) => {
+          {/* Row 2: Clean 3-Tab Primary Navigation */}
+          <nav className="flex items-center gap-2 overflow-x-auto border-t border-slate-800/70 pt-2">
+            {MAIN_TABS.map((t) => {
               const Icon = t.icon;
               const active = activeTab === t.id;
               return (
                 <button
                   key={t.id}
                   onClick={() => setActiveTab(t.id)}
-                  className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                  className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
                     active
-                      ? t.id === "arbitrage"
-                        ? "bg-amber-500/20 text-amber-200 border border-amber-500/40"
-                        : "bg-sky-500/20 text-sky-200 border border-sky-500/40"
+                      ? t.id === "breaking"
+                        ? "bg-rose-500/20 text-rose-200 border border-rose-500/45"
+                        : t.id === "arb_hub"
+                        ? "bg-amber-500/20 text-amber-200 border border-amber-500/45"
+                        : "bg-sky-500/20 text-sky-200 border border-sky-500/45"
                       : "text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 border border-transparent"
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
                   {t.label}
-                  {t.id === "arbitrage" && snapshot.arbitrage.summary.actionable_count > 0 && (
+                  {t.id === "breaking" && breakingCount > 0 && (
                     <span className="ml-0.5 rounded-full bg-rose-500 px-1.5 py-0.2 font-mono text-[10px] font-bold text-white">
+                      {breakingCount}
+                    </span>
+                  )}
+                  {t.id === "arb_hub" && snapshot.arbitrage.summary.actionable_count > 0 && (
+                    <span className="ml-0.5 rounded-full bg-amber-500 px-1.5 py-0.2 font-mono text-[10px] font-bold text-slate-950">
                       {snapshot.arbitrage.summary.actionable_count}
+                    </span>
+                  )}
+                  {t.id === "news_hub" && (
+                    <span className="ml-0.5 rounded-full bg-slate-800 px-1.5 py-0.2 font-mono text-[10px] text-slate-300">
+                      {totalNewsCount}
                     </span>
                   )}
                 </button>
@@ -340,71 +381,226 @@ export default function TerminalApp({ initialSnapshot }: { initialSnapshot: Term
           </div>
         )}
 
-        {activeTab === "overview" && (
-          <>
-            {/* Hero: Arbitrage & Mispricing Radar */}
-            <ArbitrageRadar
-              arbitrage={snapshot.arbitrage}
-              compact
-              showOriginal={showOriginal}
-              onExpandAll={() => setActiveTab("arbitrage")}
-            />
+        {/* TAB 1: 重磅快讯 */}
+        {activeTab === "breaking" && (
+          <BreakingNewsBoard
+            snapshot={snapshot}
+            quotesMap={quotesMap}
+            showOriginal={showOriginal}
+            onJumpArbitrage={() => setActiveTab("arb_hub")}
+            onJumpNewsDetail={() => setActiveTab("news_hub")}
+          />
+        )}
 
-            {/* Row 2: Trump Feed + Polymarket Hot Board */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-              <div className="lg:col-span-5">
+        {/* TAB 2: 套利专区 (错价雷达 + 双影子盘 + 预测市场定价) */}
+        {activeTab === "arb_hub" && (
+          <div className="space-y-4">
+            {/* Sub-navigation bar */}
+            <div className="terminal-card rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    {
+                      id: "radar" as const,
+                      label: "套利与错价雷达",
+                      icon: Radar,
+                      badge: snapshot.arbitrage.summary.actionable_count,
+                      tone: "amber",
+                    },
+                    {
+                      id: "shadow_macro" as const,
+                      label: "宏观对冲影子盘",
+                      icon: Briefcase,
+                      badge: shadow?.summary.active_positions_count ?? 0,
+                      tone: "emerald",
+                    },
+                    {
+                      id: "shadow_rf" as const,
+                      label: "利率汇率影子盘",
+                      icon: Briefcase,
+                      badge: shadowRf?.summary.active_positions_count ?? 0,
+                      tone: "emerald",
+                    },
+                    {
+                      id: "polymarket" as const,
+                      label: "预测市场定价",
+                      icon: BarChart3,
+                      badge: snapshot.polymarket_events.length,
+                      tone: "sky",
+                    },
+                  ]
+                ).map((st) => {
+                  const Icon = st.icon;
+                  const active = arbSubTab === st.id;
+                  return (
+                    <button
+                      key={st.id}
+                      onClick={() => setArbSubTab(st.id)}
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                        active
+                          ? st.tone === "amber"
+                            ? "bg-amber-500/20 text-amber-200 border border-amber-500/40"
+                            : st.tone === "emerald"
+                            ? "bg-emerald-500/20 text-emerald-200 border border-emerald-500/40"
+                            : "bg-sky-500/20 text-sky-200 border border-sky-500/40"
+                          : "text-slate-400 hover:text-slate-100 hover:bg-slate-900 border border-transparent"
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                      {st.label}
+                      {st.badge > 0 && (
+                        <span className="rounded-full bg-slate-800 px-1.5 py-0.2 font-mono text-[10px] text-slate-200">
+                          {st.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Compact live NAV summary of both shadow books */}
+              <div className="flex flex-wrap items-center gap-3 px-2 font-mono text-[11px]">
+                {shadow && (
+                  <button
+                    onClick={() => setArbSubTab("shadow_macro")}
+                    className="text-slate-400 hover:text-slate-100 transition"
+                  >
+                    宏观影子盘{" "}
+                    <b className={shadow.summary.total_return_pct >= 0 ? "text-emerald-400" : "text-rose-400"}>
+                      {shadow.summary.total_return_pct >= 0 ? "+" : ""}
+                      {shadow.summary.total_return_pct.toFixed(2)}%
+                    </b>
+                  </button>
+                )}
+                {shadowRf && (
+                  <button
+                    onClick={() => setArbSubTab("shadow_rf")}
+                    className="text-slate-400 hover:text-slate-100 transition"
+                  >
+                    利率汇率影子盘{" "}
+                    <b className={shadowRf.summary.total_return_pct >= 0 ? "text-emerald-400" : "text-rose-400"}>
+                      {shadowRf.summary.total_return_pct >= 0 ? "+" : ""}
+                      {shadowRf.summary.total_return_pct.toFixed(2)}%
+                    </b>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {arbSubTab === "radar" && (
+              <ArbitrageRadar arbitrage={snapshot.arbitrage} showOriginal={showOriginal} />
+            )}
+            {arbSubTab === "shadow_macro" && (
+              <ShadowPortfolio
+                shadow={shadow}
+                onUpdateShadow={(nextShadow, nextSnap) => {
+                  setShadow(nextShadow);
+                  if (nextSnap) setSnapshot(nextSnap);
+                }}
+              />
+            )}
+            {arbSubTab === "shadow_rf" && (
+              <ShadowPortfolio
+                book="ratesfx"
+                shadow={shadowRf}
+                onUpdateShadow={(nextShadow, nextSnap) => {
+                  setShadowRf(nextShadow);
+                  if (nextSnap) setSnapshot(nextSnap);
+                }}
+              />
+            )}
+            {arbSubTab === "polymarket" && (
+              <PolymarketBoard events={snapshot.polymarket_events} showOriginal={showOriginal} />
+            )}
+          </div>
+        )}
+
+        {/* TAB 3: 中美新闻详情 (中国重大政策 + 欧美主流财经 + 特朗普动态) */}
+        {activeTab === "news_hub" && (
+          <div className="space-y-4">
+            {/* Sub-navigation bar */}
+            <div className="terminal-card rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    { id: "all" as const, label: "三源全景并览", icon: Layers, badge: totalNewsCount },
+                    { id: "china" as const, label: "中国重大政策", icon: Landmark, badge: snapshot.china_policies.length },
+                    { id: "western" as const, label: "欧美主流财经", icon: Globe2, badge: snapshot.western_news.length },
+                    { id: "trump" as const, label: "特朗普动态", icon: MessageSquareQuote, badge: snapshot.trump_posts.length },
+                  ]
+                ).map((st) => {
+                  const Icon = st.icon;
+                  const active = newsSubTab === st.id;
+                  return (
+                    <button
+                      key={st.id}
+                      onClick={() => setNewsSubTab(st.id)}
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                        active
+                          ? "bg-sky-500/20 text-sky-200 border border-sky-500/40"
+                          : "text-slate-400 hover:text-slate-100 hover:bg-slate-900 border border-transparent"
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                      {st.label}
+                      <span className="rounded-full bg-slate-800 px-1.5 py-0.2 font-mono text-[10px] text-slate-300">
+                        {st.badge}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <span className="text-[11px] text-slate-500 px-2">
+                覆盖中国部委政策、路透 / 彭博 / FT / The Information 及特朗普公开表态
+              </span>
+            </div>
+
+            {newsSubTab === "all" && (
+              <div className="space-y-5">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                  <div className="lg:col-span-5">
+                    <ChinaPolicyRadar
+                      policies={snapshot.china_policies}
+                      quotesMap={quotesMap}
+                      cnInstitutional={snapshot.cn_institutional}
+                      compact
+                      onExpandAll={() => setNewsSubTab("china")}
+                    />
+                  </div>
+                  <div className="lg:col-span-7">
+                    <GlobalFinanceWire
+                      articles={snapshot.western_news}
+                      compact
+                      showOriginal={showOriginal}
+                      onExpandAll={() => setNewsSubTab("western")}
+                    />
+                  </div>
+                </div>
                 <TrumpFeed
                   posts={snapshot.trump_posts}
                   quotesMap={quotesMap}
                   compact
                   showOriginal={showOriginal}
-                  onExpandAll={() => setActiveTab("trump")}
+                  onExpandAll={() => setNewsSubTab("trump")}
                 />
               </div>
-              <div className="lg:col-span-7">
-                <PolymarketBoard
-                  events={snapshot.polymarket_events}
-                  compact
-                  showOriginal={showOriginal}
-                  onExpandAll={() => setActiveTab("polymarket")}
-                />
-              </div>
-            </div>
+            )}
 
-            {/* Row 3: China Policy Radar + Western Mainstream Finance Wire */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-              <div className="lg:col-span-5">
-                <ChinaPolicyRadar
-                  policies={snapshot.china_policies}
-                  quotesMap={quotesMap}
-                  cnInstitutional={snapshot.cn_institutional}
-                  compact
-                  onExpandAll={() => setActiveTab("china")}
-                />
-              </div>
-              <div className="lg:col-span-7">
-                <GlobalFinanceWire
-                  articles={snapshot.western_news}
-                  compact
-                  showOriginal={showOriginal}
-                  onExpandAll={() => setActiveTab("western")}
-                />
-              </div>
-            </div>
-          </>
+            {newsSubTab === "china" && (
+              <ChinaPolicyRadar
+                policies={snapshot.china_policies}
+                quotesMap={quotesMap}
+                cnInstitutional={snapshot.cn_institutional}
+              />
+            )}
+            {newsSubTab === "western" && (
+              <GlobalFinanceWire articles={snapshot.western_news} showOriginal={showOriginal} />
+            )}
+            {newsSubTab === "trump" && (
+              <TrumpFeed posts={snapshot.trump_posts} quotesMap={quotesMap} showOriginal={showOriginal} />
+            )}
+          </div>
         )}
-
-        {activeTab === "arbitrage" && <ArbitrageRadar arbitrage={snapshot.arbitrage} showOriginal={showOriginal} />}
-        {activeTab === "trump" && <TrumpFeed posts={snapshot.trump_posts} quotesMap={quotesMap} showOriginal={showOriginal} />}
-        {activeTab === "polymarket" && <PolymarketBoard events={snapshot.polymarket_events} showOriginal={showOriginal} />}
-        {activeTab === "china" && (
-          <ChinaPolicyRadar
-            policies={snapshot.china_policies}
-            quotesMap={quotesMap}
-            cnInstitutional={snapshot.cn_institutional}
-          />
-        )}
-        {activeTab === "western" && <GlobalFinanceWire articles={snapshot.western_news} showOriginal={showOriginal} />}
       </main>
 
       {/* Footer */}

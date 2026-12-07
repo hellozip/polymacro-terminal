@@ -1,4 +1,5 @@
 import TerminalApp from "@/components/TerminalApp";
+import { ensureShadowPortfolio } from "@/lib/shadow";
 import {
   ensureBackgroundScheduler,
   readSnapshot,
@@ -13,5 +14,13 @@ export default async function HomePage() {
   if (!snapshot) {
     snapshot = await triggerCollectorRefresh();
   }
-  return <TerminalApp initialSnapshot={snapshot} />;
+  const initialShadow = await ensureShadowPortfolio("macro");
+  const initialShadowRf = await ensureShadowPortfolio("ratesfx");
+  return (
+    <TerminalApp
+      initialSnapshot={snapshot}
+      initialShadow={initialShadow}
+      initialShadowRf={initialShadowRf}
+    />
+  );
 }
