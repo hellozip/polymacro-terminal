@@ -278,7 +278,7 @@ export default function ShadowPortfolio({
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "影子盘操作失败");
+        throw new Error(data.error || "模拟盘操作失败");
       }
       if (data.shadow) {
         onUpdateShadow(data.shadow as ShadowPortfolioState, data.snapshot as TerminalSnapshot | undefined);
@@ -323,7 +323,7 @@ export default function ShadowPortfolio({
             <Briefcase className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="text-sm font-semibold text-slate-100">宏观对冲量化影子盘尚未初始化</h2>
+            <h2 className="text-sm font-semibold text-slate-100">宏观对冲量化模拟盘尚未初始化</h2>
             <p className="text-xs text-slate-400">
               点击初始化按钮，将按当前最新错价雷达自动建仓双腿市场中性对冲组合并开始实时盯市。
             </p>
@@ -335,7 +335,7 @@ export default function ShadowPortfolio({
           className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 px-3.5 py-2 text-xs font-semibold text-slate-950 transition disabled:opacity-60"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${busyAction ? "animate-spin" : ""}`} />
-          立即初始化 $1M 影子盘
+          立即初始化 $1M 模拟盘
         </button>
       </div>
     );
@@ -345,7 +345,7 @@ export default function ShadowPortfolio({
   const rejectedCount = shadow.signal_audit.filter((a) => a.decision === "REJECTED").length;
   const bt = shadow.backtest_14d;
   const isRf = book === "ratesfx";
-  const bookTitle = isRf ? "利率汇率套利影子盘 · Rates & FX Shadow Book" : "宏观对冲量化影子盘 · Live Shadow Book";
+  const bookTitle = isRf ? "利率汇率套利模拟盘 · Rates & FX Paper Book" : "宏观对冲量化模拟盘 · Live Paper Book";
   const bookSubtitle = isRf
     ? "4大策略篮子（离在岸人民币基差 / 联邦基金期货-国库券基差 / 中美曲线相对价值 / 日元-美债联动背离），随全站行情实时更新净值"
     : "5大对冲策略篮子（BTC期权Delta对冲 / 跨市商品 / A股基差 / 中美宏观RV / 利率跨所），随全站行情实时更新净值";
@@ -380,7 +380,7 @@ export default function ShadowPortfolio({
               onClick={onExpandAll}
               className="self-start lg:self-center inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20 transition"
             >
-              进入影子盘明细 & 回测看板
+              进入模拟盘明细 & 回测看板
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           )}
@@ -388,7 +388,7 @@ export default function ShadowPortfolio({
 
         <div className="mt-3.5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
           <div className="rounded-lg bg-slate-950/80 border border-slate-800 px-3 py-2">
-            <div className="text-[10px] text-slate-400">影子盘净值 (NAV)</div>
+            <div className="text-[10px] text-slate-400">模拟盘净值 (NAV)</div>
             <div className="mt-0.5 font-mono text-sm font-bold text-slate-100">
               ${s.nav_usd.toLocaleString("en-US", { maximumFractionDigits: 0 })}
             </div>
@@ -462,7 +462,7 @@ export default function ShadowPortfolio({
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-base sm:text-lg font-bold tracking-tight text-slate-50">
-                  {isRf ? "利率汇率套利引擎 · 实时影子盘 (Rates & FX)" : "宏观对冲量化引擎 · 实时影子盘 (Shadow Portfolio)"}
+                  {isRf ? "利率汇率套利引擎 · 实时模拟盘 (Rates & FX)" : "宏观对冲量化引擎 · 实时模拟盘 (Paper Portfolio)"}
                 </h2>
                 <span
                   className={`rounded px-2 py-0.5 text-[11px] font-semibold border ${
@@ -574,7 +574,7 @@ export default function ShadowPortfolio({
         {/* Top 6 KPI Strip */}
         <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5">
           <div className="rounded-lg bg-slate-900/80 border border-slate-800 px-3 py-2.5">
-            <div className="text-[11px] text-slate-400">影子盘实时净值 (NAV)</div>
+            <div className="text-[11px] text-slate-400">模拟盘实时净值 (NAV)</div>
             <div className="mt-1 font-mono text-lg font-bold text-slate-50">
               ${s.nav_usd.toLocaleString("en-US", { maximumFractionDigits: 2 })}
             </div>
@@ -667,7 +667,7 @@ export default function ShadowPortfolio({
                     ? isRf
                       ? "14日利率汇率策略因果回测曲线 (目标波动率 4%)"
                       : "14日跨资产宏观对冲样本外回测曲线 (Walk-Forward)"
-                    : "实时影子盘净值曲线 (Forward Live MTM)"}
+                    : "实时模拟盘净值曲线 (Forward Live MTM)"}
                 </h3>
               </div>
 
@@ -690,7 +690,7 @@ export default function ShadowPortfolio({
                       : "text-slate-400 hover:text-slate-200"
                   }`}
                 >
-                  实时影子盘 ({shadow.nav_curve.length}点)
+                  实时模拟盘 ({shadow.nav_curve.length}点)
                 </button>
               </div>
             </div>
