@@ -89,6 +89,7 @@ export interface PolymarketSubMarket {
   best_bid: number;
   best_ask: number;
   change_24h_pp: number;
+  change_1h_pp?: number;
   volume_24h: number;
   outcomes: string[];
   end_date: string;
@@ -183,6 +184,7 @@ export interface TerminalSnapshot {
   cn_institutional?: CnInstitutionalBundle;
   deribit_btc_spot: number;
   arbitrage: ArbitrageBundle;
+  pm_hot_tracker?: PmHotTracker;
   trump_posts: TrumpPost[];
   polymarket_events: PolymarketEvent[];
   china_policies: ChinaPolicy[];
@@ -387,4 +389,72 @@ export interface ShadowPortfolioState {
   signal_audit: ShadowSignalAudit[];
   nav_curve: ShadowNavPoint[];
   backtest_14d: ShadowBacktest14D;
+}
+
+export interface PmHotAlert {
+  event_id: string;
+  severity: "ALERT" | "WATCH";
+  focus_key: "us_iran" | "geopolitics" | "tech";
+  focus_cn: string;
+  title_zh: string;
+  lead_label_zh: string;
+  yes_prob: number;
+  change_24h_pp: number;
+  change_1h_pp: number;
+  reason: string;
+  ts: string;
+  url: string;
+}
+
+export interface PmHotTrackedEvent {
+  rank: number;
+  event_id: string;
+  focus_key: "us_iran" | "geopolitics" | "tech";
+  focus_cn: string;
+  title: string;
+  title_zh: string;
+  url: string;
+  volume_24h: number;
+  liquidity: number;
+  end_date: string;
+  lead_market: {
+    id: string;
+    label: string;
+    label_zh: string;
+    yes_prob: number;
+    change_24h_pp: number;
+    change_1h_pp: number;
+    delta_last_pp: number;
+    best_bid: number;
+    best_ask: number;
+  };
+  sub_markets: Array<{
+    id: string;
+    label: string;
+    label_zh: string;
+    yes_prob: number;
+    change_24h_pp: number;
+  }>;
+  vol_ratio: number;
+  anomaly_level: "ALERT" | "WATCH" | "NORMAL";
+  anomaly_reasons: string[];
+  sparkline: Array<{ ts: string; prob: number }>;
+  tracked_points: number;
+}
+
+export interface PmHotTracker {
+  updated_at: string;
+  summary: {
+    tracked_count: number;
+    alert_count: number;
+    watch_count: number;
+    max_abs_24h_pp: number;
+    breakdown: {
+      us_iran: number;
+      geopolitics: number;
+      tech: number;
+    };
+  };
+  alerts: PmHotAlert[];
+  top5: PmHotTrackedEvent[];
 }

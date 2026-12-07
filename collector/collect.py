@@ -41,6 +41,7 @@ from config import (
     HTTP_TIMEOUT,
     KALSHI_EVENTS_URL,
     KALSHI_SERIES,
+    PM_HOT_HISTORY_PATH,
     POLYMARKET_EVENTS_URL,
     POLYMARKET_MACRO_TAGS,
     SNAPSHOT_PATH,
@@ -535,6 +536,7 @@ def collect_polymarket() -> tuple[list[dict[str, Any]], dict[str, Any]]:
             # Skip already-settled binary extremes only if volume24h is tiny
             label = (m.get("groupItemTitle") or m.get("question") or "").strip()
             chg_1d = float(m.get("oneDayPriceChange") or 0.0)
+            chg_1h = float(m.get("oneHourPriceChange") or 0.0)
             m_vol_24h = float(m.get("volume24hr") or 0.0)
             best_bid = float(m.get("bestBid") or yes_p)
             best_ask = float(m.get("bestAsk") or yes_p)
@@ -548,6 +550,7 @@ def collect_polymarket() -> tuple[list[dict[str, Any]], dict[str, Any]]:
                     "best_bid": round(best_bid * 100.0, 2),
                     "best_ask": round(best_ask * 100.0, 2),
                     "change_24h_pp": round(chg_1d * 100.0, 2),
+                    "change_1h_pp": round(chg_1h * 100.0, 2),
                     "volume_24h": round(m_vol_24h, 2),
                     "outcomes": [str(o) for o in outcomes[:2]],
                     "end_date": m.get("endDate") or end_date,
@@ -587,7 +590,7 @@ def collect_polymarket() -> tuple[list[dict[str, Any]], dict[str, Any]]:
         )
 
     events_out.sort(key=lambda x: x["volume_24h"], reverse=True)
-    events_out = events_out[:28]
+    events_out = events_out[:36]
 
     status = {
         "source": "Polymarket Gamma API",
@@ -1957,6 +1960,283 @@ def enrich_with_chinese_translations(
     }
 
 
+_PM_US_IRAN_RE = re.compile(
+    r"\b(iran|iranian|tehran|hormuz|khamenei|persian gulf|us\s*x\s*iran|israel\s*x\s*iran|strike on iran|iran nuclear)\b",
+    re.I,
+)
+_PM_GEO_RE = re.compile(
+    r"\b(war|ceasefire|ukraine|russia|taiwan|israel|gaza|nato|north korea|sanction|missile|invasion|military|"
+    r"middle east|hezbollah|houthi|greenland|tariff|trade war|strait|blockade|airstrike|nuclear|troops|border)\b",
+    re.I,
+)
+_PM_TECH_RE = re.compile(
+    r"\b(ai|artificial intelligence|openai|anthropic|claude|gpt|gemini|nvidia|apple|tesla|meta|google|"
+    r"microsoft|semiconductor|chip|tsmc|spacex|robot|deepseek|tiktok|largest company|tech|sam altman|"
+    r"elon musk|jensen huang|ipo|starlink|quantum|autonomous|self-driving)\b",
+    re.I,
+)
+_PM_EXCLUDE_NOISE_RE = re.compile(
+    r"(\b(bitcoin|btc|ethereum|eth|solana|sol|dogecoin|xrp)\b.*\b(price|hit|above|below|reach)\b|"
+    r"#\s*tweets|\btweets\b|\bpost(s)?\s+on\s+x\b|\btruth social\s+post|\bsay\s+during\b)",
+    re.I,
+)
+
+
+def _classify_pm_focus(ev: dict[str, Any]) -> tuple[str, str] | None:
+    """Strictly classify Polymarket event into US-Iran, Geopolitics, or Tech."""
+    title = ev.get("title", "")
+    slug = ev.get("slug", "")
+    cat = (ev.get("category") or "").lower()
+    hay = f"{title} {slug}"
+    if _PM_EXCLUDE_NOISE_RE.search(hay):
+        return None
+    if _PM_US_IRAN_RE.search(hay):
+        return ("us_iran", "美伊")
+    if cat == "geopolitics" or _PM_GEO_RE.search(hay):
+        return ("geopolitics", "地缘")
+    if cat == "tech" or _PM_TECH_RE.search(hay):
+        return ("tech", "科技")
+    return None
+
+
+def _load_pm_hot_history() -> dict[str, list[dict[str, Any]]]:
+    try:
+        if PM_HOT_HISTORY_PATH.exists():
+            data = json.loads(PM_HOT_HISTORY_PATH.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                return data
+    except Exception:
+        pass
+    return {}
+
+
+def _save_pm_hot_history(hist: dict[str, list[dict[str, Any]]]) -> None:
+    try:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        tmp = PM_HOT_HISTORY_PATH.with_suffix(".tmp")
+        tmp.write_text(json.dumps(hist, ensure_ascii=False, indent=2), encoding="utf-8")
+        os.replace(tmp, PM_HOT_HISTORY_PATH)
+    except Exception:
+        pass
+
+
+def build_pm_hot_tracker(pm_events: list[dict[str, Any]]) -> dict[str, Any]:
+    """
+    Build Top 5 Polymarket hot-topic tracker strictly limited to:
+      - 美伊 (us_iran)
+      - 地缘 (geopolitics)
+      - 科技 (tech)
+    Persists rolling probability & volume history to `data/pm_hot_history.json`
+    and generates multi-level anomaly alerts (1h spike, 24h surge, 50% flip, volume spike).
+    """
+    now_iso = iso_now()
+    candidates: list[tuple[str, str, dict[str, Any]]] = []
+    for ev in pm_events:
+        if not ev.get("markets"):
+            continue
+        cls = _classify_pm_focus(ev)
+        if cls:
+            candidates.append((cls[0], cls[1], ev))
+
+    # Sort all qualifying candidates by 24h volume descending
+    candidates.sort(key=lambda x: float(x[2].get("volume_24h") or 0.0), reverse=True)
+
+    # Balanced Top 5: guarantee #1 hottest from each active focus bucket first, then fill by volume_24h
+    picked: list[tuple[str, str, dict[str, Any]]] = []
+    picked_ids: set[str] = set()
+    for bucket in ("us_iran", "geopolitics", "tech"):
+        for b_key, b_cn, ev in candidates:
+            if b_key == bucket and ev["id"] not in picked_ids:
+                picked.append((b_key, b_cn, ev))
+                picked_ids.add(ev["id"])
+                break
+    for item in candidates:
+        if len(picked) >= 5:
+            break
+        if item[2]["id"] not in picked_ids:
+            picked.append(item)
+            picked_ids.add(item[2]["id"])
+
+    # Final display order: highest 24h volume first
+    picked.sort(key=lambda x: float(x[2].get("volume_24h") or 0.0), reverse=True)
+    picked = picked[:5]
+
+    hist = _load_pm_hot_history()
+    top5_out: list[dict[str, Any]] = []
+    alerts_out: list[dict[str, Any]] = []
+    breakdown = {"us_iran": 0, "geopolitics": 0, "tech": 0}
+
+    for rank_idx, (focus_key, focus_cn, ev) in enumerate(picked, start=1):
+        breakdown[focus_key] = breakdown.get(focus_key, 0) + 1
+        mkts = ev["markets"]
+        # Pick the most informative lead sub-market (active probability 2..98% with highest 24h vol)
+        lead = next((m for m in mkts if 2.0 <= float(m.get("yes_prob", 0.0)) <= 98.0), mkts[0])
+        yes_prob = round(float(lead.get("yes_prob") or 0.0), 2)
+        chg_24h = round(float(lead.get("change_24h_pp") or 0.0), 2)
+        chg_1h_api = round(float(lead.get("change_1h_pp") or 0.0), 2)
+        vol_24h = round(float(ev.get("volume_24h") or 0.0), 2)
+        liq = round(float(ev.get("liquidity") or 0.0), 2)
+
+        h_key = f"{ev['id']}:{lead.get('id') or lead.get('label', '')[:24]}"
+        series = list(hist.get(h_key, []))
+
+        delta_last = 0.0
+        vol_ratio = 1.0
+        crossed_50 = False
+        if series:
+            prev_pt = series[-1]
+            prev_prob = float(prev_pt.get("prob", yes_prob))
+            delta_last = round(yes_prob - prev_prob, 2)
+            if (prev_prob < 50.0 <= yes_prob) or (prev_prob > 50.0 >= yes_prob):
+                crossed_50 = True
+            vols = [float(p.get("vol_24h", 0.0)) for p in series[-12:] if float(p.get("vol_24h", 0.0)) > 0]
+            if vols:
+                avg_v = sum(vols) / len(vols)
+                if avg_v > 0:
+                    vol_ratio = round(vol_24h / avg_v, 2)
+
+        # Also detect 24h 50% consensus flip
+        prob_24h_ago = yes_prob - chg_24h
+        if (prob_24h_ago < 50.0 <= yes_prob) or (prob_24h_ago > 50.0 >= yes_prob):
+            crossed_50 = True
+
+        # Fallback 1h delta from rolling history if API oneHourPriceChange is 0
+        chg_1h = chg_1h_api
+        if abs(chg_1h) < 0.05 and len(series) >= 2:
+            # Find point ~60 min ago (or earliest available within recent points)
+            ref_pt = series[max(0, len(series) - 6)]
+            chg_1h = round(yes_prob - float(ref_pt.get("prob", yes_prob)), 2)
+
+        # Append current point (dedup if same minute)
+        if not series or series[-1].get("ts", "")[:16] != now_iso[:16]:
+            series.append({"ts": now_iso, "prob": yes_prob, "vol_24h": vol_24h})
+            series = series[-72:]
+        else:
+            series[-1] = {"ts": now_iso, "prob": yes_prob, "vol_24h": vol_24h}
+        hist[h_key] = series
+
+        # Evaluate anomaly severity & reasons
+        reasons: list[str] = []
+        severity = "NORMAL"
+
+        if abs(chg_1h) >= 3.0:
+            severity = "ALERT"
+            reasons.append(f"近1小时急剧异动 {chg_1h:+.1f}pp")
+        elif abs(delta_last) >= 2.5:
+            severity = "ALERT"
+            reasons.append(f"盘口短时突刺 {delta_last:+.1f}pp")
+
+        if abs(chg_24h) >= 10.0:
+            severity = "ALERT"
+            reasons.append(f"24h 大幅重定价 {chg_24h:+.1f}pp")
+        elif abs(chg_24h) >= 5.0:
+            if severity == "NORMAL":
+                severity = "WATCH"
+            reasons.append(f"24h 显著波动 {chg_24h:+.1f}pp")
+
+        if crossed_50:
+            severity = "ALERT"
+            reasons.append(f"突破 50% 共识反转线（现 {yes_prob:.1f}%）")
+
+        if abs(chg_1h) >= 1.5 and abs(chg_1h) < 3.0:
+            if severity == "NORMAL":
+                severity = "WATCH"
+            reasons.append(f"短线异动升温 {chg_1h:+.1f}pp")
+
+        if vol_ratio >= 1.35 and len(series) >= 3:
+            if severity == "NORMAL":
+                severity = "WATCH"
+            reasons.append(f"24h 成交放量 +{(vol_ratio - 1.0) * 100:.0f}%")
+
+        # Build compact sparkline points for UI
+        sparkline = [{"ts": p["ts"], "prob": float(p["prob"])} for p in series[-24:]]
+        if len(sparkline) == 1 and abs(chg_24h) >= 0.1:
+            # Anchor start with 24h-ago implied prob so first-run sparkline shows real 24h slope
+            sparkline.insert(0, {"ts": "24h前", "prob": round(max(0.0, min(100.0, prob_24h_ago)), 2)})
+
+        item_out = {
+            "rank": rank_idx,
+            "event_id": ev["id"],
+            "focus_key": focus_key,
+            "focus_cn": focus_cn,
+            "title": ev["title"],
+            "title_zh": ev.get("title_zh") or ev["title"],
+            "url": ev["url"],
+            "volume_24h": vol_24h,
+            "liquidity": liq,
+            "end_date": ev.get("end_date") or "",
+            "lead_market": {
+                "id": lead.get("id", ""),
+                "label": lead.get("label") or lead.get("question") or "",
+                "label_zh": lead.get("label_zh") or lead.get("label") or lead.get("question") or "",
+                "yes_prob": yes_prob,
+                "change_24h_pp": chg_24h,
+                "change_1h_pp": chg_1h,
+                "delta_last_pp": delta_last,
+                "best_bid": round(float(lead.get("best_bid") or yes_prob), 2),
+                "best_ask": round(float(lead.get("best_ask") or yes_prob), 2),
+            },
+            "sub_markets": [
+                {
+                    "id": sm.get("id", ""),
+                    "label": sm.get("label") or sm.get("question") or "",
+                    "label_zh": sm.get("label_zh") or sm.get("label") or sm.get("question") or "",
+                    "yes_prob": round(float(sm.get("yes_prob") or 0.0), 2),
+                    "change_24h_pp": round(float(sm.get("change_24h_pp") or 0.0), 2),
+                }
+                for sm in mkts[:3]
+            ],
+            "vol_ratio": vol_ratio,
+            "anomaly_level": severity,
+            "anomaly_reasons": reasons,
+            "sparkline": sparkline,
+            "tracked_points": len(series),
+        }
+        top5_out.append(item_out)
+
+        if severity in ("ALERT", "WATCH"):
+            alerts_out.append(
+                {
+                    "event_id": ev["id"],
+                    "severity": severity,
+                    "focus_key": focus_key,
+                    "focus_cn": focus_cn,
+                    "title_zh": item_out["title_zh"],
+                    "lead_label_zh": item_out["lead_market"]["label_zh"],
+                    "yes_prob": yes_prob,
+                    "change_24h_pp": chg_24h,
+                    "change_1h_pp": chg_1h,
+                    "reason": " · ".join(reasons),
+                    "ts": now_iso,
+                    "url": ev["url"],
+                }
+            )
+
+    # Prune stale keys not updated recently (keep at most 40 tracked keys)
+    if len(hist) > 40:
+        sorted_keys = sorted(hist.keys(), key=lambda k: (hist[k][-1].get("ts", "") if hist[k] else ""), reverse=True)
+        hist = {k: hist[k] for k in sorted_keys[:40]}
+    _save_pm_hot_history(hist)
+
+    alerts_out.sort(key=lambda a: (0 if a["severity"] == "ALERT" else 1, -abs(a["change_24h_pp"])))
+    alert_cnt = sum(1 for x in top5_out if x["anomaly_level"] == "ALERT")
+    watch_cnt = sum(1 for x in top5_out if x["anomaly_level"] == "WATCH")
+    max_24h = max((abs(x["lead_market"]["change_24h_pp"]) for x in top5_out), default=0.0)
+
+    return {
+        "updated_at": now_iso,
+        "summary": {
+            "tracked_count": len(top5_out),
+            "alert_count": alert_cnt,
+            "watch_count": watch_cnt,
+            "max_abs_24h_pp": round(max_24h, 2),
+            "breakdown": breakdown,
+        },
+        "alerts": alerts_out,
+        "top5": top5_out,
+    }
+
+
 def _load_previous_snapshot() -> dict[str, Any]:
     try:
         if SNAPSHOT_PATH.exists():
@@ -2055,6 +2335,8 @@ def run_collection() -> dict[str, Any]:
         arbitrage=arbitrage,
     )
 
+    pm_hot_tracker = build_pm_hot_tracker(pm_events)
+
     sources_health = [
         st_pm,
         st_kalshi,
@@ -2076,6 +2358,7 @@ def run_collection() -> dict[str, Any]:
         "cn_institutional": wind_bundle,
         "deribit_btc_spot": deribit_surface.get("btc_spot", 0.0),
         "arbitrage": arbitrage,
+        "pm_hot_tracker": pm_hot_tracker,
         "trump_posts": trump_posts,
         "polymarket_events": pm_events,
         "kalshi_events": kalshi_events,

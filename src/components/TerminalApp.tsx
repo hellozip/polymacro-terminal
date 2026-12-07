@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import {
   Activity,
   BarChart3,
+  BellRing,
   Briefcase,
   Flame,
   Globe2,
@@ -20,6 +21,7 @@ import { buildTickerNews } from "@/lib/newsRank";
 import { formatBeijingTime, formatQuotePrice } from "./formatters";
 import ArbitrageRadar from "./ArbitrageRadar";
 import BreakingNewsBoard from "./BreakingNewsBoard";
+import PmHotTrackerPanel from "./PmHotTracker";
 import ShadowPortfolio from "./ShadowPortfolio";
 import NewsTicker from "./NewsTicker";
 import TrumpFeed from "./TrumpFeed";
@@ -28,7 +30,7 @@ import ChinaPolicyRadar from "./ChinaPolicyRadar";
 import GlobalFinanceWire from "./GlobalFinanceWire";
 
 type MainTabId = "breaking" | "arb_hub" | "news_hub";
-type ArbSubTabId = "radar" | "shadow_macro" | "shadow_rf" | "polymarket";
+type ArbSubTabId = "radar" | "hot_top5" | "shadow_macro" | "shadow_rf" | "polymarket";
 type NewsSubTabId = "all" | "china" | "western" | "trump";
 
 const MAIN_TABS: Array<{ id: MainTabId; label: string; icon: React.ComponentType<{ className?: string }> }> = [
@@ -383,13 +385,24 @@ export default function TerminalApp({
 
         {/* TAB 1: 重磅快讯 */}
         {activeTab === "breaking" && (
-          <BreakingNewsBoard
-            snapshot={snapshot}
-            quotesMap={quotesMap}
-            showOriginal={showOriginal}
-            onJumpArbitrage={() => setActiveTab("arb_hub")}
-            onJumpNewsDetail={() => setActiveTab("news_hub")}
-          />
+          <div className="space-y-5">
+            <PmHotTrackerPanel
+              tracker={snapshot.pm_hot_tracker}
+              compact
+              showOriginal={showOriginal}
+              onExpandAll={() => {
+                setActiveTab("arb_hub");
+                setArbSubTab("hot_top5");
+              }}
+            />
+            <BreakingNewsBoard
+              snapshot={snapshot}
+              quotesMap={quotesMap}
+              showOriginal={showOriginal}
+              onJumpArbitrage={() => setActiveTab("arb_hub")}
+              onJumpNewsDetail={() => setActiveTab("news_hub")}
+            />
+          </div>
         )}
 
         {/* TAB 2: 套利专区 (错价雷达 + 双影子盘 + 预测市场定价) */}
@@ -406,6 +419,16 @@ export default function TerminalApp({
                       icon: Radar,
                       badge: snapshot.arbitrage.summary.actionable_count,
                       tone: "amber",
+                    },
+                    {
+                      id: "hot_top5" as const,
+                      label: "热点 Top5 追踪",
+                      icon: BellRing,
+                      badge:
+                        snapshot.pm_hot_tracker?.summary.alert_count ||
+                        snapshot.pm_hot_tracker?.summary.tracked_count ||
+                        0,
+                      tone: "rose",
                     },
                     {
                       id: "shadow_macro" as const,
@@ -440,6 +463,8 @@ export default function TerminalApp({
                         active
                           ? st.tone === "amber"
                             ? "bg-amber-500/20 text-amber-200 border border-amber-500/40"
+                            : st.tone === "rose"
+                            ? "bg-rose-500/20 text-rose-200 border border-rose-500/40"
                             : st.tone === "emerald"
                             ? "bg-emerald-500/20 text-emerald-200 border border-emerald-500/40"
                             : "bg-sky-500/20 text-sky-200 border border-sky-500/40"
@@ -489,6 +514,9 @@ export default function TerminalApp({
 
             {arbSubTab === "radar" && (
               <ArbitrageRadar arbitrage={snapshot.arbitrage} showOriginal={showOriginal} />
+            )}
+            {arbSubTab === "hot_top5" && (
+              <PmHotTrackerPanel tracker={snapshot.pm_hot_tracker} showOriginal={showOriginal} />
             )}
             {arbSubTab === "shadow_macro" && (
               <ShadowPortfolio

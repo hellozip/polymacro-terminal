@@ -17,6 +17,7 @@ const CAT_LABELS: Record<string, string> = {
   economy: "宏观经济",
   politics: "政治选举",
   geopolitics: "地缘冲突",
+  tech: "科技与AI",
   finance: "金融市场",
   crypto: "加密资产",
 };

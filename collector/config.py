@@ -9,6 +9,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
 SNAPSHOT_PATH = DATA_DIR / "snapshot.json"
 HISTORY_PATH = DATA_DIR / "history.jsonl"
+PM_HOT_HISTORY_PATH = DATA_DIR / "pm_hot_history.json"
 
 
 def _load_local_env() -> None:
@@ -47,7 +48,7 @@ TRUMP_X_USER_ID = "25073877"  # @realDonaldTrump
 
 # Polymarket Gamma API
 POLYMARKET_EVENTS_URL = "https://gamma-api.polymarket.com/events"
-POLYMARKET_MACRO_TAGS = ["economy", "politics", "geopolitics", "finance", "crypto"]
+POLYMARKET_MACRO_TAGS = ["economy", "politics", "geopolitics", "finance", "crypto", "tech"]
 
 # Kalshi Public v2 API
 KALSHI_EVENTS_URL = "https://api.elections.kalshi.com/trade-api/v2/events"
