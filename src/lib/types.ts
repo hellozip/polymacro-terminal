@@ -458,3 +458,71 @@ export interface PmHotTracker {
   alerts: PmHotAlert[];
   top5: PmHotTrackedEvent[];
 }
+
+export interface BriefingSourceItem {
+  layer: string;
+  source: string;
+  stance: string;
+  title: string;
+  url: string;
+  published_at: string;
+}
+
+export interface BriefingHotspot {
+  id: string;
+  index_label: string;
+  theme_key: string;
+  quadrant: string;
+  secondary_quadrant: string;
+  domain_label: string;
+  cross_source_count: number;
+  headline: string;
+  summary: string;
+  fact_chips: string[];
+  sections: {
+    facts_baseline: string[];
+    consensus: string;
+    divergence: string;
+    quant_evidence: string[];
+    support_indicators: string[];
+    falsify_indicators: string[];
+    scenarios: Array<{
+      name: string;
+      desc: string;
+      assets: string;
+    }>;
+    auditable_sources: BriefingSourceItem[];
+  };
+}
+
+export interface BriefingIssue {
+  date: string;
+  issue_no: number;
+  issue_label: string;
+  updated_at: string;
+  daily_thesis: string;
+  hotspots: BriefingHotspot[];
+}
+
+export interface BriefingSourceLayer {
+  layer: string;
+  layer_name: string;
+  role: string;
+  sources: Array<{
+    name: string;
+    coverage: string;
+    stance: string;
+  }>;
+}
+
+export interface DailyBriefingsBundle {
+  updated_at: string;
+  stats: {
+    issue_count: number;
+    hotspot_count: number;
+    source_layers_count: number;
+    source_groups_count: number;
+  };
+  issues: BriefingIssue[];
+  source_layers: BriefingSourceLayer[];
+}

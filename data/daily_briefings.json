@@ -1,0 +1,461 @@
+{
+  "updated_at": "2026-12-08T11:49:43Z",
+  "stats": {
+    "issue_count": 1,
+    "hotspot_count": 3,
+    "source_layers_count": 5,
+    "source_groups_count": 11
+  },
+  "issues": [
+    {
+      "date": "2026-12-08",
+      "issue_no": 1,
+      "issue_label": "第 001 期",
+      "updated_at": "2026-12-08T11:49:43Z",
+      "daily_thesis": "中国政策/汇市（9源交叉）与AI/科技（8源交叉）构成今日全球资产定价与跨市场博弈的双核心主线。",
+      "hotspots": [
+        {
+          "id": "2026-12-08-china_policy_fx",
+          "index_label": "热点 01",
+          "theme_key": "china_policy_fx",
+          "quadrant": "宏观",
+          "secondary_quadrant": "中国政策",
+          "domain_label": "中国政策/汇市",
+          "cross_source_count": 9,
+          "headline": "中国高频政策催化、资本市场监管与人民币锚：证监会今年督促37家公司大股东归还占用资金超196亿元",
+          "summary": "多家信源聚焦「证监会今年督促37家公司大股东归还占用资金超196亿元」等动态（共覆盖 25 条关联情报）。预测市场「中国会在2026年底入侵台湾吗？」当前主盘口赔率为 1.0%（24h -0.2pp）。跨市场量化监测显示实时价差 +48.04pp，国内政策催化密集但中概/港股相对美股跑输，关注预期差修复（KWEB/FXI/ASHR 左侧窗口）。",
+          "fact_chips": [
+            "美元/人民币 6.6672 (+0.1%)",
+            "中概KWEB $21.05 (-1.5%)",
+            "中国大盘FXI $31.06 (-0.5%)",
+            "PM 中国会在2026年底 1.0% (-0.2pp)"
+          ],
+          "sections": {
+            "facts_baseline": [
+              "美元/人民币 最新报价 美元/人民币 6.6672 (+0.1%)，5日变动 +0.05%。",
+              "中概KWEB 最新报价 中概KWEB $21.05 (-1.5%)，5日变动 -4.79%。",
+              "中国大盘FXI 最新报价 中国大盘FXI $31.06 (-0.5%)，5日变动 -2.91%。",
+              "[新华网] 证监会今年督促37家公司大股东归还占用资金超196亿元",
+              "[新华网] 事关“老鼠仓”，证监会公开征求意见"
+            ],
+            "consensus": "预测市场当前对「中国会在2026年底入侵台湾吗？ (中国会在2026年底入侵台湾吗？)」给出 1.0% 的隐含概率（24h 成交 $160,710），成为该主线最直接的真金白银共识锚。",
+            "divergence": "跨市场定价出现显著分歧：中国高频政策发布 vs KWEB/FXI 相对标普500超额收益 实时价差为 +48.04pp（WATCH）。量化解读：国内政策催化密集但中概/港股相对美股跑输，关注预期差修复（KWEB/FXI/ASHR 左侧窗口）",
+            "quant_evidence": [
+              "中国高频政策发布 vs KWEB/FXI 相对标普500超额收益：KWEB $21.05 (5D -4.79%), FXI $31.06 (5D -2.91%) vs SPX (5D -0.01%)",
+              "对华关税/贸易言论强度 vs 人民币(CNH/CNY) & 中美利差定价：CNY 6.6672 (5D +0.05%) | DXY 105.01 (5D +0.59%) | 离岸CNH=6.6687 (CNH-CNY +8bp点差) | 中美10Y利差 -345bp | Copper $5.61",
+              "Polymarket 流动性 $193,226，24h 成交量 $160,710。"
+            ],
+            "support_indicators": [
+              "央行/国务院/证监会核心政策高频密集落地，且离岸-在岸人民币点差收窄",
+              "中概互联 KWEB / FXI 相对标普 500 的 5 日超额收益开始由负转正",
+              "IF 股指期货贴水收窄且 30Y 国债期货 TL 情绪趋稳"
+            ],
+            "falsify_indicators": [
+              "外媒对华关税/出口管制升温导致离岸 CNH 快速走贬、中概持续跑输美股",
+              "股指期货贴水重新扩大至 -1.2% 以下，表明机构对冲避险需求上升"
+            ],
+            "scenarios": [
+              {
+                "name": "基准情景（内稳外扰结构震荡）",
+                "desc": "国内流动性呵护与资本市场制度完善托底，外部关税言论制造波段扰动。",
+                "assets": "KWEB、FXI、IF.CFE、USDCNH"
+              },
+              {
+                "name": "修复情景（政策落地+预期差收敛）",
+                "desc": "财政/货币发力带动中概相对标普补涨、IF 期现贴水快速收敛。",
+                "assets": "多 KWEB/FXI 空 ^GSPC、多 IF 空现货"
+              },
+              {
+                "name": "承压情景（外部关税升级）",
+                "desc": "贸易摩擦预期升温推动美元走强、离岸人民币与周期金属承压。",
+                "assets": "多 DXY/USDCNH、空 HG=F"
+              }
+            ],
+            "auditable_sources": [
+              {
+                "layer": "L3 中国官方政策",
+                "source": "新华网",
+                "stance": "中国政府/部委权威发布",
+                "title": "证监会今年督促37家公司大股东归还占用资金超196亿元",
+                "url": "https://news.google.com/rss/articles/CBMiggFBVV95cUxOdTdKRDk1bWlwSjF0NDFEV3ZGYnpDYUl0TEFlZi1FS210VkJoN24tc0dfSUl3LVlKN0tLeEF4UzZhWFpIemM5c3ZoZ0YzZkRWYXRYTnFoUWpVUjZLd2FSeHFjQjVVazdVRzF1c0dSWl9FaHNpVDlmVTBuY1VHWHR1a3R3?oc=5",
+                "published_at": "2026-12-06T14:36:50Z"
+              },
+              {
+                "layer": "L3 中国官方政策",
+                "source": "新华网",
+                "stance": "中国政府/部委权威发布",
+                "title": "事关“老鼠仓”，证监会公开征求意见",
+                "url": "https://news.google.com/rss/articles/CBMid0FVX3lxTE8xQ0Y1eFJ5MEJKbHc3aEJHTDNMUFppaXdHYjViZmtkdmZ1SXF1bGEtclJGRU5Za01ZTnk0Uk5rWldHbXg5ODZvZl9xNkNjbGxFZDVVcENQT08xTUJRZ3k1d0lHUUphZXcwT05iWmhlcnZZdXBKOFpB?oc=5",
+                "published_at": "2026-12-04T10:21:13Z"
+              },
+              {
+                "layer": "L3 中国官方政策",
+                "source": "新华网",
+                "stance": "中国政府/部委权威发布",
+                "title": "事关内幕交易，证监会公开征求意见",
+                "url": "https://news.google.com/rss/articles/CBMiggFBVV95cUxNQkFCd2pGaE1kVndxTDFmM3BuckhrdVFCdVFHSVZjMHpLVnlYNFZheDloUF9oQTRLTkUxV1lwS3RxT3N0SW84TG9pRlIwRXBmRnp6NmxIanp3OXNnNjhJcThRQWstYjFyeVI0WmJjTGZ6N0JtcWJLUGt3RnpXeHFJVlBn?oc=5",
+                "published_at": "2026-12-04T10:15:26Z"
+              },
+              {
+                "layer": "L3 中国官方政策",
+                "source": "新华网",
+                "stance": "中国政府/部委权威发布",
+                "title": "中国证监会就《证券市场内幕交易案件行政处罚实施规则（征求意见稿）》公开征求意见",
+                "url": "https://news.google.com/rss/articles/CBMiggFBVV95cUxNdFZjaDZDUnlxSk9iVGtFcUI4Rll3Mll3ZE53Z2xUemlESWZudlBBdUpEYUg4TUNJaG9JenlmN1JZVnhFeGpBZlREOGo3SmRCektSWTJCd1EtVVFCcVFtcEVFQU5iWEpDUXJFQ0FYRTdXZVRKdmhyWFN2WERPckkxcjBB?oc=5",
+                "published_at": "2026-12-04T09:48:25Z"
+              },
+              {
+                "layer": "L3 中国官方政策",
+                "source": "新华网",
+                "stance": "中国政府/部委权威发布",
+                "title": "印度央行上调基准利率50个基点",
+                "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTE1xNHVfWms5ZWdfdnBURnVmamZGb3FYSVJMVno4RWJUZUdRNklMT0JLWHV3a3BkTjlwN2pmdV9hZDJxWC1ocEpSYjdnU0I3QkZHbWZHRDg5UWRZY0syblBzZHNxejVGNlZwSW9BRTdEcjJfNlRNY2c?oc=5",
+                "published_at": "2026-12-04T09:08:54Z"
+              },
+              {
+                "layer": "L3 中国官方政策",
+                "source": "新华网",
+                "stance": "中国政府/部委权威发布",
+                "title": "买断式、隔夜逆回购双双放量 央行多措并举呵护流动性",
+                "url": "https://news.google.com/rss/articles/CBMid0FVX3lxTE9vNXZKZ2trcEp5TTYwXzBDVTlHalNHRkRlSy1oYVVzRWgxcUJwMEF5S3A5M3hFeGdReEVMRm9wczVoSmZUTGQyV00zRkN4SUFwMEMyUXYwbGxJZzB1Y3pRRWhvRGFWUjM2QWxub251SzlxbTlUa2ZN?oc=5",
+                "published_at": "2026-12-04T02:45:50Z"
+              },
+              {
+                "layer": "L4 预测市场定价",
+                "source": "Polymarket",
+                "stance": "链上真金白银赔率",
+                "title": "中国会在2026年底入侵台湾吗？",
+                "url": "https://polymarket.com/event/will-china-invade-taiwan-before-2027",
+                "published_at": "2026-12-08T11:49:43Z"
+              }
+            ]
+          }
+        },
+        {
+          "id": "2026-12-08-ai_tech_semi",
+          "index_label": "热点 02",
+          "theme_key": "ai_tech_semi",
+          "quadrant": "AI",
+          "secondary_quadrant": "宏观",
+          "domain_label": "AI/科技",
+          "cross_source_count": 8,
+          "headline": "AI 算力链、芯片管制与科技龙头博弈：受人工智能对加密威胁的影响，比特币徘徊在近三年来的最低水平",
+          "summary": "多家信源聚焦「受人工智能对加密威胁的影响，比特币徘徊在近三年来的最低水平」等动态（共覆盖 19 条关联情报）。预测市场「黄仁勋再次不再担任 NVIDIA 首席执行官，原因是……？」当前主盘口赔率为 11.6%（24h -4.5pp）。跨市场量化监测显示实时价差 -52.14pp，半导体与纳指走势强劲，关注相关科技预测市场赔率滞后上修机会。",
+          "fact_chips": [
+            "费城半导体 $137.60 (-6.6%)",
+            "纳指100 26,895.4 (-2.6%)",
+            "标普500 7,297.1 (-1.5%)",
+            "PM 黄仁勋再次不再担任 45.0% (-6.0pp)"
+          ],
+          "sections": {
+            "facts_baseline": [
+              "费城半导体 最新报价 费城半导体 $137.60 (-6.6%)，5日变动 +2.63%。",
+              "纳指100 最新报价 纳指100 26,895.4 (-2.6%)，5日变动 +0.63%。",
+              "标普500 最新报价 标普500 7,297.1 (-1.5%)，5日变动 -0.01%。",
+              "[路透 Reuters] 受人工智能对加密威胁的影响，比特币徘徊在近三年来的最低水平",
+              "[彭博 Bloomberg] Nvidia 审查芯片出货量 台湾股市暴跌 5%"
+            ],
+            "consensus": "预测市场当前对「黄仁勋再次不再担任 NVIDIA 首席执行官，原因是……？ (2026 年 12 月 31 日)」给出 11.6% 的隐含概率（24h 成交 $262,332），成为该主线最直接的真金白银共识锚。",
+            "divergence": "跨市场定价出现显著分歧：俄罗斯对欧盟国家采取军事行动……？ vs 费城半导体 SOXX & 纳指100 实时价差为 -52.14pp（WATCH）。量化解读：半导体与纳指走势强劲，关注相关科技预测市场赔率滞后上修机会",
+            "quant_evidence": [
+              "俄罗斯对欧盟国家采取军事行动……？ vs 费城半导体 SOXX & 纳指100：SOXX $137.60 (5D +2.63%), NDX 26,895 (5D +0.63%), VIX 21.67",
+              "Polymarket 流动性 $421,977，24h 成交量 $262,332。"
+            ],
+            "support_indicators": [
+              "费城半导体 SOXX 与纳指 100 出现明显背离或放量跳空",
+              "欧美主流科技媒体（FT/彭博/The Information）与监管/国会听证密集交叉报道",
+              "相关科技龙头 Polymarket 事件赔率 24h 出现 ≥5pp 重定价"
+            ],
+            "falsify_indicators": [
+              "SOXX 维持强势多头趋势且 VIX 保持低位，说明基本面算力资本开支压倒短期监管噪音",
+              "相关监管/合规报道无后续实体清单或正式罚单落地"
+            ],
+            "scenarios": [
+              {
+                "name": "基准情景（业绩与监管拉锯）",
+                "desc": "AI 资本开支支撑硬件龙头估值，但对华出口合规与反垄断消息制造阶段性波动。",
+                "assets": "SOXX、^NDX、HSTECH.HI"
+              },
+              {
+                "name": "冲击情景（出口管制/合规升级）",
+                "desc": "芯片禁售审查收紧引发供应链重估，半导体高估值板块回调、科创替代预期升温。",
+                "assets": "空 SOXX、多 000688.SH"
+              },
+              {
+                "name": "催化情景（模型/财报超预期）",
+                "desc": "头部大模型或芯片指引超预期带动纳指与半导体突破上行。",
+                "assets": "多 SOXX、多 ^NDX"
+              }
+            ],
+            "auditable_sources": [
+              {
+                "layer": "L2 通讯社快讯",
+                "source": "路透 Reuters",
+                "stance": "国际主流财经通讯社",
+                "title": "受人工智能对加密威胁的影响，比特币徘徊在近三年来的最低水平",
+                "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxNM1dYQlJkOVNtblhNVUxuT1FaTDU2NVBIaUpKRnFfUUtRbWgzeFZIZGlMMDVKVE5zeTdaS3VoVVdJajVVTzJ1aTJWR0p3V25wbXZteEx1WEFvQy1XQkFlNkJZeDlvdmNDbjNuSXRyRzlGV1YySEF1Yy1IZWNORlZWcXotRzBIbGdJVi1YQWFsS1g0SXhYN1RkcWNaTV9GcEJJMXM1V1FtZUFrSWtLMno3NXRGWQ?oc=5",
+                "published_at": "2026-12-07T01:42:17Z"
+              },
+              {
+                "layer": "L2 通讯社快讯",
+                "source": "彭博 Bloomberg",
+                "stance": "国际主流财经通讯社",
+                "title": "Nvidia 审查芯片出货量 台湾股市暴跌 5%",
+                "url": "https://www.bloomberg.com/news/articles/2026-12-07/taiwan-stocks-tumble-5-as-nvidia-reviews-chip-shipments",
+                "published_at": "2026-12-07T01:31:08Z"
+              },
+              {
+                "layer": "L2 通讯社快讯",
+                "source": "路透 Reuters",
+                "stance": "国际主流财经通讯社",
+                "title": "台湾与美国合作调查人工智能服务器转运至中国",
+                "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxQQklkZ19QaF9FaWVsMmdRdlMwUkh4dUdDSFFxb1hIZkVVUVN0YzNLTGZSWldZSVhEcGhKbmVjakYwcU1NRUpxem1iOHFhSkg0czI1TzNQTEdqWTZtZ3Z4anQ3ZnR2Qk5nTkJJNU1zRmZ2RVVsbzZGd2Y0YkFTY2hqbURDSHZKQjVlXzdQRmdMNXFJNVFwMVBTamRvRVF4ekVOMVZWcE9nRTk2SHNwYkJadFJJcw?oc=5",
+                "published_at": "2026-12-07T01:03:28Z"
+              },
+              {
+                "layer": "L1 深度分析",
+                "source": "The Information",
+                "stance": "欧美主流深度媒体",
+                "title": "英伟达日益恶化的弱点",
+                "url": "https://www.theinformation.com/articles/nvidias-worsening-weakness",
+                "published_at": "2026-12-06T23:01:14Z"
+              },
+              {
+                "layer": "L2 通讯社快讯",
+                "source": "彭博 Bloomberg",
+                "stance": "国际主流财经通讯社",
+                "title": "随着芯片限制和美联储担忧加剧，令吉跌幅扩大",
+                "url": "https://www.bloomberg.com/news/articles/2026-12-06/ringgit-seen-extending-slide-as-chip-curbs-fed-worries-mount",
+                "published_at": "2026-12-06T23:00:00Z"
+              },
+              {
+                "layer": "L2 通讯社快讯",
+                "source": "彭博 Bloomberg",
+                "stance": "国际主流财经通讯社",
+                "title": "英伟达成为焦点，股市波动，债券下跌：市场总结",
+                "url": "https://www.bloomberg.com/news/articles/2026-12-06/asia-stocks-may-track-us-peers-lower-on-ai-worries-markets-wrap",
+                "published_at": "2026-12-06T22:12:43Z"
+              },
+              {
+                "layer": "L4 预测市场定价",
+                "source": "Polymarket",
+                "stance": "链上真金白银赔率",
+                "title": "黄仁勋再次不再担任 NVIDIA 首席执行官，原因是……？",
+                "url": "https://polymarket.com/event/jensen-huang-out-as-nvidia-ceo-again-byptptpt",
+                "published_at": "2026-12-08T11:49:43Z"
+              }
+            ]
+          }
+        },
+        {
+          "id": "2026-12-08-geopolitics_global",
+          "index_label": "热点 03",
+          "theme_key": "geopolitics_global",
+          "quadrant": "地缘",
+          "secondary_quadrant": "宏观",
+          "domain_label": "地缘/全球博弈",
+          "cross_source_count": 6,
+          "headline": "俄欧安全局势、美欧贸易与大国地缘风险重定价：反腐后中国军工企业收入出现好转",
+          "summary": "多家信源聚焦「反腐后中国军工企业收入出现好转」等动态（共覆盖 25 条关联情报）。预测市场「俄罗斯对欧盟国家采取军事行动……？」当前主盘口赔率为 7.8%（24h -35.5pp）。跨市场量化监测显示实时价差 +53.55pp，预测市场相对原油/黄金更乐观（地缘溢价背离）：观察能源/避险资产回落或 PM 赔率下修。",
+          "fact_chips": [
+            "恐慌VIX 21.67 (+17.4%)",
+            "COMEX黄金 $3,802 (+0.5%)",
+            "美元DXY 105.0 (+0.1%)",
+            "PM 俄罗斯对欧盟国家采取 35.5% (-30.0pp)"
+          ],
+          "sections": {
+            "facts_baseline": [
+              "恐慌VIX 最新报价 恐慌VIX 21.67 (+17.4%)，5日变动 -8.99%。",
+              "COMEX黄金 最新报价 COMEX黄金 $3,802 (+0.5%)，5日变动 +3.71%。",
+              "美元DXY 最新报价 美元DXY 105.0 (+0.1%)，5日变动 +0.59%。",
+              "[路透 Reuters] 反腐后中国军工企业收入出现好转",
+              "[彭博 Bloomberg] Nvidia 审查芯片出货量 台湾股市暴跌 5%"
+            ],
+            "consensus": "预测市场当前对「俄罗斯对欧盟国家采取军事行动……？ (2026 年 12 月 31 日)」给出 7.8% 的隐含概率（24h 成交 $1,164,368），成为该主线最直接的真金白银共识锚。",
+            "divergence": "跨市场定价出现显著分歧：以色列与伊朗停火持续到……？ vs WTI原油 & COMEX黄金 实时价差为 +53.55pp（ACTIONABLE）。量化解读：预测市场相对原油/黄金更乐观（地缘溢价背离）：观察能源/避险资产回落或 PM 赔率下修",
+            "quant_evidence": [
+              "以色列与伊朗停火持续到……？ vs WTI原油 & COMEX黄金：WTI=$84.24 (1D +1.31%, 5D +2.23%) | Gold=$3,801.9 (5D +3.71%)",
+              "对华关税/贸易言论强度 vs 人民币(CNH/CNY) & 中美利差定价：CNY 6.6672 (5D +0.05%) | DXY 105.01 (5D +0.59%) | 离岸CNH=6.6687 (CNH-CNY +8bp点差) | 中美10Y利差 -345bp | Copper $5.61",
+              "Polymarket 流动性 $110,666，24h 成交量 $1,164,368。"
+            ],
+            "support_indicators": [
+              "Polymarket 地缘军事/冲突类合约 24h 出现 ≥10pp 大幅重定价",
+              "欧美主流媒体与特朗普公开表态在 24 小时内形成密集交叉报道"
+            ],
+            "falsify_indicators": [
+              "恐慌指数 VIX 维持 20 以下且标普 500 保持平稳，显示地缘事件未触发系统性去风险",
+              "冲突概率在预测市场大幅回落，市场重新计价谈判/缓和窗口"
+            ],
+            "scenarios": [
+              {
+                "name": "基准情景（外交博弈为主）",
+                "desc": "言辞博弈频繁但实质性军事外溢受控，市场脉冲反应后回归基本面。",
+                "assets": "^VIX、GC=F、DX-Y.NYB"
+              },
+              {
+                "name": "尾部情景（冲突实质升级）",
+                "desc": "区域安全摩擦升级推升避险美元、黄金与波动率，压制欧亚风险资产。",
+                "assets": "多 GC=F、多 ^VIX"
+              },
+              {
+                "name": "缓和情景（谈判信号强化）",
+                "desc": "和谈或停火预期升温，风险溢价快速消退，权益资产估值修复。",
+                "assets": "多 ^GSPC、空 ^VIX"
+              }
+            ],
+            "auditable_sources": [
+              {
+                "layer": "L2 通讯社快讯",
+                "source": "路透 Reuters",
+                "stance": "国际主流财经通讯社",
+                "title": "反腐后中国军工企业收入出现好转",
+                "url": "https://news.google.com/rss/articles/CBMiywFBVV95cUxNcDZmY3JTQ0d4U3FtLWRFMnhST0ZBNnN6Q0RoSkJnQ1N6SUU4d3BfS3c4NzItZ09xMWhvNjNiWk41VXRyRHBZVC1IQUQxVUFmMlBKODZ0Vk5rUmJBek1rZXpiU2FEWUE5MkVVRXVyMTNTQkJMYTBJbDdPckwwOWlBLW9TNHlRUHU5QWNYUXB2ZHQ3RTNCZG5RVE12dk41OVJiSHBYdnJoNUh5Mm9JcXdyc0FaUG1GTTV3VDNhRHBDX3psYnB0b21CNmdIOA?oc=5",
+                "published_at": "2026-12-07T02:28:44Z"
+              },
+              {
+                "layer": "L2 通讯社快讯",
+                "source": "彭博 Bloomberg",
+                "stance": "国际主流财经通讯社",
+                "title": "Nvidia 审查芯片出货量 台湾股市暴跌 5%",
+                "url": "https://www.bloomberg.com/news/articles/2026-12-07/taiwan-stocks-tumble-5-as-nvidia-reviews-chip-shipments",
+                "published_at": "2026-12-07T01:31:08Z"
+              },
+              {
+                "layer": "L2 通讯社快讯",
+                "source": "路透 Reuters",
+                "stance": "国际主流财经通讯社",
+                "title": "台湾与美国合作调查人工智能服务器转运至中国",
+                "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxQQklkZ19QaF9FaWVsMmdRdlMwUkh4dUdDSFFxb1hIZkVVUVN0YzNLTGZSWldZSVhEcGhKbmVjakYwcU1NRUpxem1iOHFhSkg0czI1TzNQTEdqWTZtZ3Z4anQ3ZnR2Qk5nTkJJNU1zRmZ2RVVsbzZGd2Y0YkFTY2hqbURDSHZKQjVlXzdQRmdMNXFJNVFwMVBTamRvRVF4ekVOMVZWcE9nRTk2SHNwYkJadFJJcw?oc=5",
+                "published_at": "2026-12-07T01:03:28Z"
+              },
+              {
+                "layer": "L1 深度分析",
+                "source": "金融时报 FT",
+                "stance": "欧美主流深度媒体",
+                "title": "特朗普在伊朗的时间已经不多了，因为民主党誓言要取消对他的战争的资助",
+                "url": "https://www.ft.com/content/8fae43a8-84d9-4ec0-a460-ed6953e1e6c6?syn-25a6b1a6=1",
+                "published_at": "2026-12-06T11:12:24Z"
+              },
+              {
+                "layer": "L2 通讯社快讯",
+                "source": "路透 Reuters",
+                "stance": "国际主流财经通讯社",
+                "title": "朝鲜称中国峰会结束了双边关系中最重要的一年",
+                "url": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxQMEFDSk81UmdBdU9rVU05UDl2RzA4V3VickZnRU9rUzh4VHMtYm5SQW11aGFBTXZsYVBRRS1TQkFzWlZtcmZUaEtJWm5HbkJoenUtbkZ3aEFXM0d5RnFHRlBEaTFUVWUxTElxLS0xRnNNbHBoT3RyMERrVC1GY1BNZ1Nmb1Y4THlJbnRWSW1qNl9YM1RnN0FCSkRsNWc4QXZLN1d2UDNTLW40TXpxUTd4SHVoTEZiNFZsb2hMZlVyWG8xQQ?oc=5",
+                "published_at": "2026-12-06T07:37:28Z"
+              },
+              {
+                "layer": "L3 当事方表态",
+                "source": "特朗普动态",
+                "stance": "特朗普公开社交/政策表态",
+                "title": "比特币崩盘后，特朗普媒体被迫支付 2500 万美元用于追加保证金：报告 - Gizmodo",
+                "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxONEtPcjRubUxDNVpTV0dQekpXaEJBbl90TkFqdEF3SnlieTdfOTdRd1gxd3lNM0pZb0pVOXhkREh1RTljWTFwWmxwaG5ZeXlEMEU2S0JQSTlxa1ZGUW5Wb3ZWdElEdF9oVDlnMzhQYVRSSjNwYjBvRktUVkZ1VHFvdjBUY3JKTExPNTJZYjE2WjJpNzY3SjV0c05rV0d0dE5oUE1NelVvalhpaDg0dHNISVZ6WGxNeFJVcXRLbw?oc=5",
+                "published_at": "2026-12-05T02:50:44Z"
+              },
+              {
+                "layer": "L4 预测市场定价",
+                "source": "Polymarket",
+                "stance": "链上真金白银赔率",
+                "title": "俄罗斯对欧盟国家采取军事行动……？",
+                "url": "https://polymarket.com/event/russia-military-action-against-eu-country-byptptpt",
+                "published_at": "2026-12-08T11:49:43Z"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "source_layers": [
+    {
+      "layer": "L1",
+      "layer_name": "深度分析与框架骨架",
+      "role": "提供宏观传导链条、政策深层意图与产业格局分析",
+      "sources": [
+        {
+          "name": "金融时报 Financial Times",
+          "coverage": "全球宏观、欧亚政治经济、跨国资本与监管",
+          "stance": "欧洲/伦敦金融城自由市场视角，偏重制度与合规风险"
+        },
+        {
+          "name": "The Information",
+          "coverage": "硅谷 AI 龙头、算力供应链与科技高管动态",
+          "stance": "美国一线科技产业深度调查视角，对科技巨头内幕敏感"
+        }
+      ]
+    },
+    {
+      "layer": "L2",
+      "layer_name": "通讯社与实时财经快讯",
+      "role": "锁定突发事件时间轴、硬事实基线与一线权威报价",
+      "sources": [
+        {
+          "name": "路透 Reuters",
+          "coverage": "全球突发地缘、央行表态、大宗商品与企业快讯",
+          "stance": "中性通讯社事实口径，强调多方信源交叉核实"
+        },
+        {
+          "name": "彭博 Bloomberg",
+          "coverage": "美债利率、华尔街机构预期、科技与大宗交易动态",
+          "stance": "华尔街买方/交易台视角，侧重资产定价与政策冲击"
+        }
+      ]
+    },
+    {
+      "layer": "L3",
+      "layer_name": "官方政策与当事方一手源",
+      "role": "捕捉政策制定者与核心当事方的直接意图（必须标注立场）",
+      "sources": [
+        {
+          "name": "中国政府网 / 央行 / 发改委 / 证监会 / 新华社",
+          "coverage": "中国货币财政政策、资本市场监管与产业规划",
+          "stance": "中国官方权威政策发布口径，代表境内政策底线与方向"
+        },
+        {
+          "name": "特朗普 X / Truth Social 追踪",
+          "coverage": "美国关税、对华政策、地缘斡旋、加密与美联储表态",
+          "stance": "白宫/特朗普本人强立场表态，常引发短线风险溢价脉冲"
+        }
+      ]
+    },
+    {
+      "layer": "L4",
+      "layer_name": "跨市场真金白银概率共识",
+      "role": "用真金白银交易出的隐含概率检验新闻叙事，识别共识与分歧",
+      "sources": [
+        {
+          "name": "Polymarket Gamma API",
+          "coverage": "美联储议息、美伊/俄欧地缘、AI 科技与加密关键事件",
+          "stance": "全球链上事件交易者实时赔率，反应极快但偶有散户偏差"
+        },
+        {
+          "name": "Kalshi v2 合规预测市场",
+          "coverage": "美国联邦基金利率、CPI 通胀与宏观事件",
+          "stance": "美国 CFTC 监管合规盘口，用于跨所交叉验证防伪套利"
+        },
+        {
+          "name": "Deribit BTC 期权曲面 / CME 联邦基金期货",
+          "coverage": "隐含波动率曲面（BS 障碍概率）与机构利率期货曲线",
+          "stance": "专业机构做市商衍生品定价，作为纠偏预测市场的核心基准"
+        }
+      ]
+    },
+    {
+      "layer": "L5",
+      "layer_name": "全球与境内硬行情事实锚",
+      "role": "用高频现货、期货、汇率与利差数据证伪或确认宏大叙事",
+      "sources": [
+        {
+          "name": "Yahoo Finance 全球资产基准（22 标的）",
+          "coverage": "美债 10Y/3M、DXY、原油、黄金、铜、标普/纳指/SOXX、中概 ETF、VIX",
+          "stance": "全球二级市场客观价格与 20 日实现波动率，验证市场是否真金白银买单"
+        },
+        {
+          "name": "中国债汇商与中美官方宏观库",
+          "coverage": "30Y/10Y 国债期货、IF/IM 基差、离在岸人民币、沪金/SC 原油、中美利差与 CPI/PMI",
+          "stance": "境内机构级实时价格与官方宏观锚，用于衡量内外盘真实价差"
+        }
+      ]
+    }
+  ]
+}

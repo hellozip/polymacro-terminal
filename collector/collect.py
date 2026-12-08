@@ -2386,6 +2386,12 @@ def run_collection() -> dict[str, Any]:
         sync_ratesfx(snapshot, rebalance=True)
     except Exception as exc:
         print(f"[WARN] ratesfx_engine sync skipped: {exc}", file=sys.stderr)
+    try:
+        from briefing_engine import build_daily_briefing
+
+        build_daily_briefing(snapshot)
+    except Exception as exc:
+        print(f"[WARN] briefing_engine sync skipped: {exc}", file=sys.stderr)
 
     return snapshot
 

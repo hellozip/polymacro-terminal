@@ -1,4 +1,5 @@
 import TerminalApp from "@/components/TerminalApp";
+import { ensureDailyBriefings } from "@/lib/briefings";
 import { ensureShadowPortfolio } from "@/lib/shadow";
 import {
   ensureBackgroundScheduler,
@@ -16,11 +17,13 @@ export default async function HomePage() {
   }
   const initialShadow = await ensureShadowPortfolio("macro");
   const initialShadowRf = await ensureShadowPortfolio("ratesfx");
+  const initialBriefings = await ensureDailyBriefings();
   return (
     <TerminalApp
       initialSnapshot={snapshot}
       initialShadow={initialShadow}
       initialShadowRf={initialShadowRf}
+      initialBriefings={initialBriefings}
     />
   );
 }

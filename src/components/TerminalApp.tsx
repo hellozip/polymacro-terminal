@@ -5,6 +5,7 @@ import {
   Activity,
   BarChart3,
   BellRing,
+  BookOpen,
   Briefcase,
   Flame,
   Globe2,
@@ -16,11 +17,17 @@ import {
   RefreshCw,
   ShieldCheck,
 } from "lucide-react";
-import type { MarketQuote, ShadowPortfolioState, TerminalSnapshot } from "@/lib/types";
+import type {
+  DailyBriefingsBundle,
+  MarketQuote,
+  ShadowPortfolioState,
+  TerminalSnapshot,
+} from "@/lib/types";
 import { buildTickerNews } from "@/lib/newsRank";
 import { formatBeijingTime, formatQuotePrice } from "./formatters";
 import ArbitrageRadar from "./ArbitrageRadar";
 import BreakingNewsBoard from "./BreakingNewsBoard";
+import DailyBriefings from "./DailyBriefings";
 import PmHotTrackerPanel from "./PmHotTracker";
 import ShadowPortfolio from "./ShadowPortfolio";
 import NewsTicker from "./NewsTicker";
@@ -29,12 +36,13 @@ import PolymarketBoard from "./PolymarketBoard";
 import ChinaPolicyRadar from "./ChinaPolicyRadar";
 import GlobalFinanceWire from "./GlobalFinanceWire";
 
-type MainTabId = "breaking" | "pm_hot" | "arb_hub" | "news_hub";
+type MainTabId = "breaking" | "briefings" | "pm_hot" | "arb_hub" | "news_hub";
 type ArbSubTabId = "shadow_macro" | "shadow_rf" | "radar" | "polymarket";
 type NewsSubTabId = "all" | "china" | "western" | "trump";
 
 const MAIN_TABS: Array<{ id: MainTabId; label: string; icon: React.ComponentType<{ className?: string }> }> = [
   { id: "breaking", label: "重磅快讯", icon: Flame },
+  { id: "briefings", label: "深度简报", icon: BookOpen },
   { id: "pm_hot", label: "Polymarket热点Top5", icon: BellRing },
   { id: "arb_hub", label: "套利专区", icon: Radar },
   { id: "news_hub", label: "中美新闻详情", icon: Globe2 },
@@ -87,14 +95,17 @@ export default function TerminalApp({
   initialSnapshot,
   initialShadow = null,
   initialShadowRf = null,
+  initialBriefings = null,
 }: {
   initialSnapshot: TerminalSnapshot;
   initialShadow?: ShadowPortfolioState | null;
   initialShadowRf?: ShadowPortfolioState | null;
+  initialBriefings?: DailyBriefingsBundle | null;
 }) {
   const [snapshot, setSnapshot] = useState<TerminalSnapshot>(initialSnapshot);
   const [shadow, setShadow] = useState<ShadowPortfolioState | null>(initialShadow);
   const [shadowRf, setShadowRf] = useState<ShadowPortfolioState | null>(initialShadowRf);
+  const [briefings, setBriefings] = useState<DailyBriefingsBundle | null>(initialBriefings);
   const [activeTab, setActiveTab] = useState<MainTabId>("breaking");
   const [arbSubTab, setArbSubTab] = useState<ArbSubTabId>("radar");
   const [newsSubTab, setNewsSubTab] = useState<NewsSubTabId>("all");
@@ -139,6 +150,9 @@ export default function TerminalApp({
       }
       if (data.shadow_ratesfx) {
         setShadowRf(data.shadow_ratesfx as ShadowPortfolioState);
+      }
+      if (data.briefings) {
+        setBriefings(data.briefings as DailyBriefingsBundle);
       }
       if (data.message) {
         setRefreshNotice(String(data.message));
@@ -216,7 +230,7 @@ export default function TerminalApp({
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-400 truncate">
-                  重磅快讯 · Polymarket热点Top5 · 套利专区（双模拟盘 / 错价雷达 / 预测市场） · 中美新闻详情
+                  重磅快讯 · 深度简报 · Polymarket热点Top5 · 套利专区（双模拟盘 / 错价雷达 / 预测市场） · 中美新闻详情
                 </p>
               </div>
             </div>
@@ -269,6 +283,8 @@ export default function TerminalApp({
                     active
                       ? t.id === "breaking"
                         ? "bg-rose-500/20 text-rose-200 border border-rose-500/45"
+                        : t.id === "briefings"
+                        ? "bg-[#b84c27]/25 text-[#f7c5b2] border border-[#b84c27]/60"
                         : t.id === "pm_hot"
                         ? "bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-500/45"
                         : t.id === "arb_hub"
@@ -282,6 +298,11 @@ export default function TerminalApp({
                   {t.id === "breaking" && breakingCount > 0 && (
                     <span className="ml-0.5 rounded-full bg-rose-500 px-1.5 py-0.2 font-mono text-[10px] font-bold text-white">
                       {breakingCount}
+                    </span>
+                  )}
+                  {t.id === "briefings" && briefings && briefings.stats.issue_count > 0 && (
+                    <span className="ml-0.5 rounded-full bg-[#b84c27] px-1.5 py-0.2 font-mono text-[10px] font-bold text-white">
+                      {briefings.stats.issue_count}期
                     </span>
                   )}
                   {t.id === "pm_hot" && pmAlertCount > 0 && (
@@ -400,6 +421,15 @@ export default function TerminalApp({
             showOriginal={showOriginal}
             onJumpArbitrage={() => setActiveTab("arb_hub")}
             onJumpNewsDetail={() => setActiveTab("news_hub")}
+          />
+        )}
+
+        {/* TAB 2: 深度简报（多源交叉热点 + 7段式深研 + 五层信源库） */}
+        {activeTab === "briefings" && (
+          <DailyBriefings
+            briefings={briefings}
+            sourcesHealth={snapshot.sources_health}
+            onUpdateBriefings={(next) => setBriefings(next)}
           />
         )}
 
